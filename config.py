@@ -17,3 +17,4 @@ class Config:
     TERMII_API_KEY = os.environ.get("TERMII_API_KEY", "")
     TERMII_SENDER_ID = os.environ.get("TERMII_SENDER_ID", "Salutia")
     TERMII_CHANNEL = os.environ.get("TERMII_CHANNEL", "dnd")
+    TERMII_BASE_URL = os.environ.get("TERMII_BASE_URL", "")

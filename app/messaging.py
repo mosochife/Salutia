@@ -110,16 +110,7 @@ def send_batch(message, contacts, channel, provider, org_name: str = "", unsubsc
             unsubscribe_url=unsub_url,
         )
         counts[result.status] += 1
-        db.session.add(
-            SendLog(
-                message_id=message.id,
-                contact_id=contact.id,
-                channel=channel,
-                status=result.status,
-                sent_at=utcnow() if result.status == "sent" else None,
-                error=None if result.status == "sent" else result.detail,
-            )
-        )
+        log_send(message, contact, channel, result)
     if counts["sent"]:
         message.status = "sent"
     db.session.commit()
@@ -175,17 +166,17 @@ class LiveProvider:
         self.termii_key = config.get("TERMII_API_KEY", "")
         self.termii_sender_id = config.get("TERMII_SENDER_ID", "Salutia")
         self.termii_channel = config.get("TERMII_CHANNEL", "dnd")
-        self.fallback = ConsoleProvider()
+        self.termii_base_url = config.get("TERMII_BASE_URL", "").rstrip("/")
 
     def send(self, channel, to, subject, body):
         if channel == "email":
             if not self.brevo_key or not self.brevo_sender_email:
-                return self.fallback.send(channel, to, subject, body)
+                return SendResult("failed", "Brevo not configured")
             return self._send_brevo(to, subject, body)
 
         if channel == "sms":
-            if not self.termii_key:
-                return self.fallback.send(channel, to, subject, body)
+            if not self.termii_key or not self.termii_base_url:
+                return SendResult("failed", "Termii not configured")
             return self._send_termii(to, body)
 
         raise ValueError(f"unknown channel: {channel}")
@@ -207,7 +198,7 @@ class LiveProvider:
         ).encode("utf-8")
 
         req = urllib.request.Request(
-            "https://brevo.com",
+            "https://api.brevo.com/v3/smtp/email",
             data=payload,
             headers={
                 "api-key": self.brevo_key,
@@ -238,13 +229,13 @@ class LiveProvider:
         ).encode("utf-8")
 
         req = urllib.request.Request(
-            "https://termii.com",
+            f"{self.termii_base_url}/api/sms/send",
             data=payload,
             headers={"Content-Type": "application/json"},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            if data.get("code") == "ok" or resp.status == 200:
+            if data.get("code") == "ok":
                 return SendResult("sent")
             return SendResult("failed", data.get("message", "Termii send failed"))
