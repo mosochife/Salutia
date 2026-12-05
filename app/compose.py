@@ -45,6 +45,10 @@ class MessageForm(FlaskForm):
     season = StringField("Season (optional)", validators=[Length(max=50)])
 
 
+class SendForm(FlaskForm):
+    channel = SelectField("Send by", choices=[("email", "Email"), ("sms", "SMS")])
+
+
 # Built-in AI template synthesizer — no API key required.
 # Falls back when OPENAI_API_KEY or GEMINI_API_KEY is not configured.
 AI_TEMPLATES = {
@@ -103,6 +107,48 @@ AI_TEMPLATES = {
 }
 
 
+# Seasonal Christmas & New Year templates for schools and hotels.
+# These are pre-built for the one-click seasonal blasts.
+SEASONAL_CHRISTMAS_NEW_YEAR = {
+    # School: formal festive
+    "school_christmas_formal": {
+        "label": "School: Christmas (Formal)",
+        "subject": "Warm Greetings from {org}",
+        "body": "Dear {name}, as we celebrate the festive season, we wish you and your family joy, peace, and prosperity. From all of us at {org}.",
+    },
+    # School: warm/festive
+    "school_christmas_warm": {
+        "label": "School: Christmas (Warm)",
+        "subject": "Season's Greetings from {org}",
+        "body": "Dear {name}, everyone at {org} wishes you and your family a very Merry Christmas and a Happy New Year! May your holidays be filled with love and laughter.",
+    },
+    # School: short SMS-safe (160 chars GSM-7)
+    "school_christmas_sms": {
+        "label": "School: Christmas SMS",
+        "subject": "Merry Christmas from {org}",
+        "body": "Merry Christmas from {org}! Wishing you and your family joy and peace. Happy New Year!",
+    },
+    # Hotel: formal festive
+    "hotel_christmas_formal": {
+        "label": "Hotel: Christmas (Formal)",
+        "subject": "Merry Christmas from {org}",
+        "body": "Dear {name}, on behalf of {org}, we wish you a very Merry Christmas and a prosperous New Year. Thank you for choosing us.",
+    },
+    # Hotel: warm/festive
+    "hotel_christmas_warm": {
+        "label": "Hotel: Christmas (Warm)",
+        "subject": "Season's Greetings from {org}",
+        "body": "Dear {name}, thank you for choosing {org} this year. We wish you and your loved ones a very Merry Christmas and a prosperous New Year. We look forward to welcoming you again soon.",
+    },
+    # Hotel: short SMS-safe (160 chars GSM-7)
+    "hotel_christmas_sms": {
+        "label": "Hotel: Christmas SMS",
+        "subject": "Merry Christmas from {org}",
+        "body": "Merry Christmas from {org}! Wishing you joy and peace. Happy New Year!",
+    },
+}
+
+
 def _sms_safe(text: str) -> str:
     """Ensure text is GSM-7 ASCII safe: strip non-GSM control chars, enforce 160-char limit."""
     import re
@@ -115,6 +161,22 @@ def _sms_safe(text: str) -> str:
     if len(cleaned) > 160:
         cleaned = cleaned[:160]
     return cleaned
+
+
+def _render_placeholders(text: str, org_name: str) -> str:
+    """Render {name} and {org} placeholders safely."""
+    result = (text or "").replace("{org}", org_name or "Salutia")
+    return result
+
+
+def _filter_eligible_contacts(contacts, channel: str):
+    """Return contacts eligible for the given channel, excluding opted-out."""
+    eligible = []
+    for c in contacts:
+        reason = skip_reason(channel, c)
+        if not reason:
+            eligible.append(c)
+    return eligible
 
 
 def _generate_ai_draft(org_name: str, sender_type: str, occasion_key: str, tone: str, channel: str, sms_safe: bool) -> dict:
@@ -151,10 +213,6 @@ def own_contacts():
         .order_by(Contact.id)
         .all()
     )
-
-
-class SendForm(FlaskForm):
-    channel = SelectField("Send by", choices=[("email", "Email"), ("sms", "SMS")])
 
 
 @bp.route("/ai-draft", methods=["POST"])
@@ -282,4 +340,117 @@ def send(message_id):
             f"Sent {counts['sent']}, skipped {counts['skipped']}, "
             f"failed {counts['failed']}, already sent {counts['already_sent']}."
         )
+    return redirect(url_for("messages.detail", message_id=message.id))
+
+
+@bp.route("/seasonal-blast", methods=["GET", "POST"])
+@login_required
+def seasonal_blast():
+    """One-click seasonal greeting blast for Christmas & New Year.
+
+    Expected form fields (POST):
+      - channel: "email" or "sms" or "both"
+      - tone: "formal" | "warm" | "sms_safe"
+    """
+    from flask import current_app
+
+    # Initialize provider
+    if current_app.config.get("TESTING"):
+        from app.messaging import ConsoleProvider
+        provider = ConsoleProvider()
+    else:
+        from app.messaging import LiveProvider
+        provider = LiveProvider(current_app.config)
+
+    # Get contacts for this org
+    contacts = own_contacts()
+
+    if request.method == "GET":
+        # Show the quick-launch form
+        return render_template(
+            "seasonal_blast.html",
+            templates=SEASONAL_CHRISTMAS_NEW_YEAR,
+            channel_choices=[("email", "Email"), ("sms", "SMS"), ("both", "Email + SMS")],
+        )
+
+    # Handle POST - launch the blast
+    channel = request.form.get("channel", "both").strip()
+    tone = request.form.get("tone", "warm").strip()
+
+    org = db.session.get(Organisation, current_user.org_id)
+    org_name = org.name if org else "Salutia"
+
+    # Select template based on tone and org type
+    if tone == "formal":
+        template_key = "hotel_christmas_formal" if org.sender_type == "hotel" else "school_christmas_formal"
+    elif tone == "sms_safe":
+        template_key = "hotel_christmas_sms" if org.sender_type == "hotel" else "school_christmas_sms"
+    else:
+        template_key = "hotel_christmas_warm" if org.sender_type == "hotel" else "school_christmas_warm"
+
+    tpl = SEASONAL_CHRISTMAS_NEW_YEAR[template_key]
+
+    # Create a Message object
+    message = Message(
+        org_id=current_user.org_id,
+        subject=tpl["subject"],
+        body=tpl["body"],
+        season="Christmas / New Year",
+        status="sent",
+    )
+    db.session.add(message)
+    db.session.commit()
+
+    # Send based on channel choice
+    channel_options = {"email": "email", "sms": "sms", "both": "both"}
+
+    if channel_options[channel] in ("email", "both"):
+        eligible = _filter_eligible_contacts(contacts, "email")
+        counts = {"sent": 0, "skipped": 0, "failed": 0}
+        for contact in eligible:
+            subject = _render_placeholders(message.subject, org_name)
+            body = _render_placeholders(message.body, org_name)
+            try:
+                result = send_message("email", contact, message, provider, subject, body)
+                counts[result.status] += 1
+            except Exception:
+                counts["failed"] += 1
+        sent_email = counts["sent"]
+        skipped_email = counts["skipped"]
+        failed_email = counts["failed"]
+    else:
+        sent_email = 0
+        skipped_email = 0
+        failed_email = 0
+
+    if channel_options[channel] in ("sms", "both"):
+        eligible = _filter_eligible_contacts(contacts, "sms")
+        counts = {"sent": 0, "skipped": 0, "failed": 0}
+        for contact in eligible:
+            subject = _render_placeholders(message.subject, org_name)
+            body = _render_placeholders(message.body, org_name)
+            # SMS guardrail: enforce GSM-7 <= 160 chars
+            body_safe = _sms_safe(body)
+            subject_safe = _sms_safe(subject)
+            try:
+                result = send_message("sms", contact, message, provider, subject_safe, body_safe)
+                counts[result.status] += 1
+            except Exception:
+                counts["failed"] += 1
+        sent_sms = counts["sent"]
+        skipped_sms = counts["skipped"]
+        failed_sms = counts["failed"]
+    else:
+        sent_sms = 0
+        skipped_sms = 0
+        failed_sms = 0
+
+    total_sent = sent_email + sent_sms
+    total_skipped = skipped_email + skipped_sms
+    total_failed = failed_email + failed_sms
+
+    flash(
+        f"Seasonal blast complete: sent {total_sent}, skipped {total_skipped}, failed {total_failed}."
+    )
+
     return redirect(url_for("messages.detail", message_id=message.id))

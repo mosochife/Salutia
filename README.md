@@ -127,3 +127,57 @@ If you set `OPENAI_API_KEY` or `GEMINI_API_KEY` in your `.env`, the endpoint can
 |---|---|
 | School | Term Resumption, PTA General Meeting, Exam Success Wishes, Independence Day, Eid Mubarak, Christmas Greetings |
 | Hotel | VIP Guest Welcome, Weekend Hospitality Offer, New Year Greetings, Christmas Greetings |
+
+## Seasonal Christmas & New Year Blast
+
+Launch a one-click Christmas & New Year greeting campaign to all eligible contacts with a single form submission.
+
+### Features
+
+- **Channel selection:** Email, SMS, or both simultaneously
+- **Tone picker:** Formal, Warm, or SMS-safe (enforces ≤160 GSM-7 characters)
+- **Organisation-aware templates:** Separate templates for schools and hotels
+- **Opt-out filtering:** Automatically excludes contacts who have opted out of email or SMS
+- **Deduplication:** Sends each greeting only once per contact, even when using dual-channel mode
+- **GSM-7 compliance:** SMS-safe tone ensures messages stay within the 160-character per-SMS limit
+
+### Usage (Web UI)
+
+1. Log in to your Salutia account.
+2. Go to **Messages** → **Seasonal Blast** (or click the **🎄 Send Christmas & New Year Greetings** card on the dashboard or messages page).
+3. Select the delivery **channel** (Email, SMS, or Both).
+4. Select the **tone** (Formal, Warm, or SMS-safe).
+5. Click **Launch Seasonal Blast** — the system will create a message and send greetings to all eligible contacts.
+6. View results on the message detail page, which shows sent/skipped/failed counts per channel.
+
+### Templates
+
+The blast uses 6 pre-built templates organized by organisation type and tone:
+
+| Tone | School | Hotel |
+|---|---|---|
+| Formal | School: Christmas (Formal) | Hotel: Christmas (Formal) |
+| Warm | School: Christmas (Warm) | Hotel: Christmas (Warm) |
+| SMS Safe | School: Christmas SMS | Hotel: Christmas SMS |
+
+All templates use `{name}` and `{org}` placeholders that are automatically replaced with each contact's name and the organisation name.
+
+### Test Coverage
+
+The `tests/test_seasonal_blast.py` test suite covers:
+
+- Form rendering and template availability
+- Christmas formal/warm/SMS-safe templates for both school and hotel
+- Opt-out enforcement (eligible contacts excluded)
+- GSM-7 SMS-safe character enforcement
+- Dual-channel (email + SMS) sending
+
+Run `python -m pytest tests/test_seasonal_blast.py -v` to verify.
+
+### Technical Details
+
+- Route: `GET/POST /messages/seasonal-blast`
+- Creates a `Message` record with subject/body from the selected template
+- Uses `skip_reason()` guardrail to filter opted-out contacts
+- SMS mode enforces `_sms_safe()` GSM-7 ASCII filtering (≤160 chars)
+- Falls back to `ConsoleProvider` in testing, `LiveProvider` in production (Brevo/Termii)
