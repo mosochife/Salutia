@@ -179,3 +179,30 @@ def test_csv_upload_normalizes_nigerian_numbers_and_skips_duplicates(app):
     assert resp.status_code == 200
     assert b"2 added, 1 duplicates skipped, 1 invalid rows skipped." in resp.data
     assert b"+2348031234567" in resp.data
+
+def test_sample_csv_endpoint(app, school):
+    """GET /contacts/sample-csv returns a CSV with headers and 3 sample rows."""
+    client = school  # school fixture already provides a logged-in client
+
+    resp = client.get("/contacts/sample-csv")
+
+    # 1️⃣  Status code 200
+    assert resp.status_code == 200
+
+    # 2️⃣  Content-Type is text/csv
+    assert "text/csv" in resp.content_type
+
+    # 3️⃣  CSV has the expected headers
+    text = resp.data.decode("utf-8")
+    header = text.splitlines()[0]
+    assert header == "name,email,phone,consent"
+
+    # 4️⃣  CSV contains exactly 3 data rows with realistic Nigerian school/hotel data
+    lines = [l for l in text.splitlines() if l]  # skip empty lines
+    assert len(lines) == 4  # header + 3 rows
+    # verify the three expected rows are present
+    assert "Lagos International School,admin@lis.edu.ng,+234801234567,true" in text
+    assert "Eko Hotel & Suites,events@ekohotel.com,+234809876543,true" in text
+    assert "Kano Golden Gates Academy,principal@kgacademy.kano.ng,+234805555555,false" in text
+
+

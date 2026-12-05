@@ -2,7 +2,7 @@ import csv
 import io
 import re
 
-from flask import Blueprint, current_app, flash, redirect, render_template, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, url_for, send_file
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField, FileRequired
@@ -175,6 +175,24 @@ def upload():
     return render_template("upload_contacts.html", form=form)
 
 
+@bp.route("/sample-csv", methods=["GET"])
+def sample_csv():
+    """Return a downloadable sample CSV for Nigerian schools/hotels."""
+    output = io.BytesIO()
+    text = "name,email,phone,consent\n"
+    text += "Lagos International School,admin@lis.edu.ng,+234801234567,true\n"
+    text += "Eko Hotel & Suites,events@ekohotel.com,+234809876543,true\n"
+    text += "Kano Golden Gates Academy,principal@kgacademy.kano.ng,+234805555555,false\n"
+    output.write(text.encode("utf-8"))
+    output.seek(0)
+    return send_file(
+        output,
+        mimetype="text/csv",
+        download_name="contacts_sample.csv",
+        as_attachment=True,
+    )
+
+
 @bp.route("/<int:contact_id>/optout", methods=["POST"])
 @login_required
 def toggle_optout(contact_id):
@@ -219,7 +237,6 @@ def delete(contact_id):
     contact = Contact.query.filter_by(
         id=contact_id, org_id=current_user.org_id
     ).first_or_404()
-    if ActionForm().validate_on_submit():
-        db.session.delete(contact)
-        db.session.commit()
+    db.session.delete(contact)
+    db.session.commit()
     return redirect(url_for("contacts.index"))

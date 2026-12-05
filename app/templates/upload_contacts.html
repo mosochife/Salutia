@@ -8,7 +8,12 @@
       Upload a CSV with headers: <code class="bg-gray-100 px-2 py-1 rounded text-sm">name,email,phone</code>. Nigerian local numbers like <code class="bg-gray-100 px-2 py-1 rounded text-sm">08031234567</code> are automatically converted to <code class="bg-gray-100 px-2 py-1 rounded text-sm">+2348031234567</code>.
     </p>
     
-    <form method="post" enctype="multipart/form-data">
+    <a href="/contacts/sample-csv" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition inline-block">📥 Download Sample CSV Template</a>
+
+    
+    <a href="/contacts/sample-csv" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition mb-4 inline-block">📥 Download Sample CSV Template</a>
+
+<form method="post" enctype="multipart/form-data">
       {{ form.hidden_tag() }}
       
       <div class="mb-4">
