@@ -1,0 +1,28 @@
+{
+  "agents": {
+    "architect": {
+      "description": "Read‑only/planning sub‑agent for system design & file structure. Provides architecture overviews, directory mappings, and design recommendations without modifying any files.",
+      "role": "system-design",
+      "permissions": ["read", "plan"],
+      "examplePrompt": "Outline the directory structure for a new React portfolio section and suggest page flow."
+    },
+    "ui-builder": {
+      "description": "Frontend specialist for responsive UI, layout, animations, and styling. Implements React components, CSS/Sass, and ensures modern visual design.",
+      "role": "frontend-implementation",
+      "permissions": ["read", "write", "style"],
+      "examplePrompt": "Create a responsive hero section with animation and typography for the portfolio homepage."
+    },
+    "content-engineer": {
+      "description": "Copywriting, SEO metadata, structured data, and project showcase logic. Manages content files, blog posts, portfolio entries, and SEO configuration.",
+      "role": "content-and-seo",
+      "permissions": ["read", "write"],
+      "examplePrompt": "Write an SEO‑optimized About page copy and add JSON‑LD structured data for a person entity."
+    },
+    "qa-reviewer": {
+      "description": "Code review, accessibility, performance, and build verification. Runs linting, TypeScript checks, a11y audits, and ensures deploy‑ready quality.",
+      "role": "quality-assurance",
+      "permissions": ["read", "check"],
+      "examplePrompt": "Review the latest PR for TypeScript errors, accessibility violations, and performance bottlenecks."
+    }
+  }
+}

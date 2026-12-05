@@ -1,0 +1,24 @@
+{
+  "agents": [
+    {
+      "name": "architect",
+      "role": "system-design",
+      "description": "Read‑only/planning sub‑agent for system design & file structure. Provides architecture overviews, directory mappings, and design recommendations without modifying any files."
+    },
+    {
+      "name": "ui-builder",
+      "role": "frontend-implementation",
+      "description": "Frontend specialist for responsive UI, layout, animations, and styling. Implements React components, CSS/Sass, and ensures modern visual design."
+    },
+    {
+      "name": "content-engineer",
+      "role": "content-and-seo",
+      "description": "Copywriting, SEO metadata, structured data, and project showcase logic. Manages content files, blog posts, portfolio entries, and SEO configuration."
+    },
+    {
+      "name": "qa-reviewer",
+      "role": "quality-assurance",
+      "description": "Code review, accessibility, performance, and build verification. Runs linting, TypeScript checks, a11y audits, and ensures deploy‑ready quality."
+    }
+  ]
+}

@@ -1,18 +1,86 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Salutia{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<form method="post">
-  {{ form.hidden_tag() }}
-  {% for field in form if field.type != "CSRFTokenField" %}
-    <p>
-      {{ field.label }} {{ field() }}
-      {% for e in field.errors %}<br><small>{{ e }}</small>{% endfor %}
-    </p>
-  {% endfor %}
-  <p id="sms-meter" hidden></p>
-  <button type="submit">{{ title }}</button>
-</form>
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white rounded-xl p-6 shadow mb-8">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">{{ title }}</h1>
+    
+    <!-- ✨ Draft with AI Panel -->
+    <div class="bg-gradient-to-b from-primary-50 to-gray-50 rounded-xl p-5 mb-6 border-l-4 border-primary-500">
+      <h2 class="text-xl font-semibold text-primary-600 mb-3">✨ Draft with AI</h2>
+      <p class="text-gray-600 mb-4">Generate a personalized greeting for your school or hotel in seconds.</p>
+      
+      <form id="ai-draft-form" class="space-y-4">
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Organisation Name</label>
+          <input type="text" name="org_name" value="{{ current_user.email.split('@')[0] | capitalize if current_user.email else '' }}" 
+                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition"
+                 required>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Organisation Type</label>
+          <select name="sender_type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
+            <option value="school" {% if form and form.sender_type and form.sender_type.data == 'school' %}selected{% endif %}>School</option>
+            <option value="hotel" {% if form and form.sender_type and form.sender_type.data == 'hotel' %}selected{% endif %}>Hotel</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Occasion</label>
+          <select name="occasion" id="ai-occasion" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
+            <option value="school_term_resumption">School: Term Resumption</option>
+            <option value="school_pta_meeting">School: PTA General Meeting</option>
+            <option value="school_exam_success">School: Exam Success Wishes</option>
+            <option value="school_independence_day">School: Independence Day</option>
+            <option value="school_eid_mubarak">School: Eid Mubarak</option>
+            <option value="school_christmas">School: Christmas Greetings</option>
+            <option value="hotel_vip_welcome">Hotel: VIP Guest Welcome</option>
+            <option value="hotel_weekend_offer">Hotel: Weekend Hospitality Offer</option>
+            <option value="hotel_new_year">Hotel: New Year Greetings</option>
+            <option value="hotel_christmas">Hotel: Christmas Greetings</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Tone</label>
+          <select name="tone" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
+            <option value="friendly">Friendly</option>
+            <option value="formal">Formal</option>
+            <option value="celebratory">Celebratory</option>
+          </select>
+        </div>
+        
+        <div class="flex items-center">
+          <input type="checkbox" name="sms_safe" id="ai-sms-safe" class="w-4 h-4 rounded border-gray-300 focus:ring-primary-500 focus:outline-none cursor-pointer">
+          <label for="ai-sms-safe" class="ml-2 text-sm text-gray-600">
+            SMS Safe (≤160 chars, GSM-7)
+          </label>
+        </div>
+        
+        <button type="submit" 
+                class="w-full bg-primary-600 text-white font-medium py-3 rounded-lg hover:bg-primary-700 transition focus:outline-none focus:ring-2 focus:ring-primary-500"
+                id="ai-generate-btn">
+          Generate Greeting
+        </button>
+      </form>
+    </div>
+    
+    <!-- Original form content -->
+    <form method="post" class="space-y-4">
+      {{ form.hidden_tag() }}
+      {% for field in form if field.type != "CSRFTokenField" %}
+        <p>
+          {{ field.label }} {{ field() }}
+          {% for e in field.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+        </p>
+      {% endfor %}
+      <p id="sms-meter" hidden></p>
+      <button type="submit">{{ title }}</button>
+    </form>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -38,5 +106,62 @@
   body.addEventListener("input", updateMeter);
   updateMeter();
 })();
+
+// AI Draft Form Handler
+document.getElementById('ai-draft-form')?.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const submitBtn = document.getElementById('ai-generate-btn');
+  const originalText = submitBtn.textContent;
+  
+  submitBtn.textContent = 'Generating...';
+  submitBtn.disabled = true;
+  
+  try {
+    const formData = new FormData(this);
+    const response = await fetch(window.location.origin + window.location.pathname + '?ai_draft=1', {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+    
+    const result = await response.json();
+    
+    if (response.ok && result.subject && result.body) {
+      // Populate the form fields with the AI-generated content
+      const subjectField = document.querySelector('input[name="subject"]');
+      const bodyField = document.querySelector('textarea[name="body"]');
+      const seasonField = document.querySelector('input[name="season"]');
+      
+      if (subjectField) subjectField.value = result.subject;
+      if (bodyField) bodyField.value = result.body;
+      if (seasonField) seasonField.value = result.template_key || '';
+      
+      // Show SMS info
+      const smsInfo = result.sms_info;
+      if (smsInfo) {
+        const meter = document.getElementById('sms-meter');
+        if (meter) {
+          meter.hidden = false;
+          const hasUnicode = smsInfo.is_unicode;
+          const singleLimit = hasUnicode ? 70 : 160;
+          meter.textContent = `SMS preview: ${smsInfo.length}/${singleLimit} chars (${smsInfo.parts} SMS ${smsInfo.parts === 1 ? "part" : "parts"})${smsInfo.warnings.length > 0 ? ' — ' + smsInfo.warnings.join('; ') : ''}`;
+        }
+      }
+      
+      // Show success feedback
+      alert('AI greeting generated successfully! The subject and body have been filled in.');
+    } else {
+      alert('Error: ' + (result.error || 'Unknown error'));
+    }
+  } catch (err) {
+    console.error('AI draft error:', err);
+    alert('Failed to generate AI greeting. Please try again.');
+  } finally {
+    submitBtn.textContent = originalText;
+    submitBtn.disabled = false;
+  }
+});
 </script>
 {% endblock %}

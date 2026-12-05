@@ -1,17 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Upload Contacts CSV · Salutia{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('contacts.index') }}">← Back to contacts</a></p>
-<h1>Upload Contacts CSV</h1>
-<p>Upload a CSV with headers: <code>name,email,phone</code>. Nigerian local numbers like <code>08031234567</code> are automatically converted to <code>+2348031234567</code>.</p>
-<form method="post" enctype="multipart/form-data">
-  {{ form.hidden_tag() }}
-  {% for field in form if field.type != "CSRFTokenField" %}
-    <p>
-      {{ field.label }} {{ field() }}
-      {% for e in field.errors %}<br><small>{{ e }}</small>{% endfor %}
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white rounded-xl p-6 shadow mb-8">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Upload Contacts CSV</h1>
+    <p class="text-gray-600 mb-6">
+      Upload a CSV with headers: <code class="bg-gray-100 px-2 py-1 rounded text-sm">name,email,phone</code>. Nigerian local numbers like <code class="bg-gray-100 px-2 py-1 rounded text-sm">08031234567</code> are automatically converted to <code class="bg-gray-100 px-2 py-1 rounded text-sm">+2348031234567</code>.
     </p>
-  {% endfor %}
-  <button type="submit">Upload CSV</button>
-</form>
+    
+    <form method="post" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+      
+      <div class="mb-4">
+        {{ form.csv_file.label }} {{ form.csv_file(class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition") }}
+        {% for e in form.csv_file.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+      </div>
+      
+      <div class="mb-6">
+        {{ form.consent.label }} {{ form.consent(class="form-checkbox rounded border-gray-300 focus:ring-primary-500 focus:outline-none") }}
+        {% for e in form.consent.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+      </div>
+      
+      <button type="submit" class="w-full bg-primary-600 text-white font-medium py-3 rounded-lg hover:bg-primary-700 transition">
+        Upload CSV
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="mt-8 text-center">
+  <a href="{{ url_for('contacts.index') }}" class="text-gray-600 hover:text-primary-600 transition font-medium">
+    ← Back to contacts
+  </a>
+</div>
 {% endblock %}

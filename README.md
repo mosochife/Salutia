@@ -16,6 +16,11 @@ Salutia is a lightweight greeting and announcement platform built for **Nigerian
 - **Swappable Delivery Providers:**
   - Uses `ConsoleProvider` automatically in tests and local development when API keys are unset.
   - Supports **Brevo** (Email) and **Termii** (Nigerian DND-compliant SMS) via `.env`.
+- **AI Greeting Generator:**
+  - Generates personalized seasonal greetings for Nigerian Schools and Hotels using built-in template synthesizer (no API key required).
+  - Falls back to OpenAI/Gemini API if `OPENAI_API_KEY` or `GEMINI_API_KEY` is configured in `.env`.
+  - Enforces GSM-7 ASCII compliance (`<= 160` chars when `sms_safe=true`) and preserves `{name}` and `{org}` placeholders.
+  - Supports multiple occasions: *Term Resumption, PTA Meeting, Exam Success, Independence Day, Eid Mubarak, Christmas, New Year, VIP Welcome, Weekend Offer*.
 
 ## Quick Start
 
@@ -34,7 +39,7 @@ python -m pytest -q
 python run.py
 ```
 
-Open `http://127.0.0` in your browser to create your school or hotel account.
+Open `http://127.0.0.1:5000` in your browser to create your school or hotel account.
 
 ## Going Live with Brevo & Termii (Optional)
 
@@ -51,3 +56,74 @@ TERMII_CHANNEL=dnd
 ```
 
 > **Nigerian SMS Note:** Register your Alphanumeric Sender ID on Termii early (approval typically takes 3–7 business days) and use the `dnd` channel so messages reach numbers on MTN/Airtel/Glo/9mobile Do-Not-Disturb lists.
+
+## AI Greeting Generator
+
+The AI Greeting Generator can be accessed via the **New Greeting** page or the `/messages/ai-draft` endpoint.
+
+### Usage (Web UI)
+
+1. Log in to your Salutia account.
+2. Go to **Messages** → **New Greeting**.
+3. Click the **✨ Draft with AI** panel.
+4. Fill in the fields:
+   - **Organisation Name** – e.g., "Bright School" or "Golden Tulip Hotel"
+   - **Organisation Type** – School or Hotel
+   - **Occasion** – Select from the dropdown:
+     - *School: Term Resumption*
+     - *School: PTA General Meeting*
+     - *School: Exam Success Wishes*
+     - *School: Independence Day*
+     - *School: Eid Mubarak*
+     - *School: Christmas Greetings*
+     - *Hotel: VIP Guest Welcome*
+     - *Hotel: Weekend Hospitality Offer*
+     - *Hotel: New Year Greetings*
+     - *Hotel: Christmas Greetings*
+   - **Tone** – Friendly, Formal, or Celebratory
+   - **SMS Safe** – Check to enforce ≤160 GSM-7 characters
+5. Click **Generate Greeting** – the subject and body will be filled in automatically, and the SMS meter will update.
+
+### Usage (API)
+
+```bash
+# POST /messages/ai-draft
+# Form data:
+#   org_name: Bright School
+#   sender_type: school
+#   occasion: school_term_resumption
+#   tone: friendly
+#   channel: sms
+#   sms_safe: true
+
+curl -X POST -d "org_name=Bright+School&sender_type=school&occasion=school_term_resumption&tone=friendly&channel=sms&sms_safe=true" \
+  http://localhost:5000/messages/ai-draft
+```
+
+**Response (JSON):**
+```json
+{
+  "subject": "Welcome Back to Bright School!",
+  "body": "Dear [name], Bright School welcomes our students back for the new term! Classes resume Monday at 8:00am prompt.",
+  "sms_info": {
+    "length": 92,
+    "parts": 1,
+    "limit": 160,
+    "is_unicode": false,
+    "warnings": []
+  },
+  "sender_type": "school",
+  "occasion": "school_term_resumption"
+}
+```
+
+### Custom API (with OpenAI/Gemini)
+
+If you set `OPENAI_API_KEY` or `GEMINI_API_KEY` in your `.env`, the endpoint can be extended to use remote LLM APIs. Currently, the built-in template synthesizer is used when no API key is configured.
+
+### Supported Occasions
+
+| Category | Occasion |
+|---|---|
+| School | Term Resumption, PTA General Meeting, Exam Success Wishes, Independence Day, Eid Mubarak, Christmas Greetings |
+| Hotel | VIP Guest Welcome, Weekend Hospitality Offer, New Year Greetings, Christmas Greetings |

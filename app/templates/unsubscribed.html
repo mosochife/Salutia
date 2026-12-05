@@ -1,6 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Unsubscribed · Salutia{% endblock %}
 {% block content %}
-<h1>You are unsubscribed</h1>
-<p>You will no longer receive email greetings from <strong>{{ org_name }}</strong>.</p>
+<div class="max-w-xl mx-auto py-12">
+  <div class="bg-white rounded-xl p-8 shadow-lg text-center">
+    <div class="w-16 h-16 rounded-full bg-primary-100 flex items-center justify-center mx-auto mb-6">
+      <svg class="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path class="w-8 h-8" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Zm0 2.096a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
+      </svg>
+    </div>
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">You are unsubscribed</h1>
+    <p class="text-lg text-gray-600 mb-6">You will no longer receive email greetings from <strong>{{ org_name }}</strong>.</p>
+    <p class="text-sm text-gray-500">
+      If you believe this is an error, please contact your organisation administrator.
+    </p>
+    <div class="mt-8">
+      <a href="{{ url_for('auth.dashboard') }}" class="inline-block bg-primary-600 text-white font-medium px-6 py-3 rounded-lg hover:bg-primary-700 transition">
+        Return to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
 {% endblock %}
