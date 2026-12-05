@@ -46,6 +46,37 @@
     </div>
   </div>
 
+  <!-- Delivery Provider Status Card -->
+  <div class="bg-white rounded-xl p-6 shadow border-l-4 border-primary-600">
+    <h2 class="text-lg font-medium text-gray-900 mb-4">Delivery Provider Status</h2>
+    <div class="flex flex-col md:flex-row gap-4">
+      <!-- Email (Brevo) Badge -->
+      <div class="w-full md:w-1/2">
+        <div class="bg-primary-100 text-primary-600 rounded-md p-4 shadow flex items-center justify-center">
+          <span>
+            {% if BREVO_API_KEY %}
+              🟢 Live Mode Ready
+            {% else %}
+              🟡 Sandbox Mode (Console Log)
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <!-- Nigerian SMS (Termii) Badge -->
+      <div class="w-full md:w-1/2">
+        <div class="bg-primary-100 text-primary-600 rounded-md p-4 shadow flex items-center justify-center">
+          <span>
+            {% if TERMII_API_KEY %}
+              🟢 Live Mode Ready
+            {% else %}
+              🟡 Sandbox Mode (Console Log)
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Quick action stats section -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     <div class="bg-white rounded-xl p-6 shadow">

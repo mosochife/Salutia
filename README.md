@@ -181,3 +181,54 @@ Run `python -m pytest tests/test_seasonal_blast.py -v` to verify.
 - Uses `skip_reason()` guardrail to filter opted-out contacts
 - SMS mode enforces `_sms_safe()` GSM-7 ASCII filtering (≤160 chars)
 - Falls back to `ConsoleProvider` in testing, `LiveProvider` in production (Brevo/Termii)
+
+## Connecting Live Email (Brevo) & Nigerian SMS (Termii)
+
+### Prerequisites
+- Python installed on your machine.
+- A virtual environment activated (recommended).
+- Familiarity with editing a `.env` file.
+
+### Creating the `.env` file
+Create a `.env` file in the project root (never commit `.env` to Git). Use the format below as a template:
+
+```env
+SECRET_KEY=replace-with-a-random-secret
+BREVO_API_KEY=your_brevo_v3_api_key
+BREVO_SENDER_EMAIL=greetings@yourdomain.com
+BREVO_SENDER_NAME=Salutia
+TERMII_API_KEY=your_termii_api_key
+TERMII_SENDER_ID=YourApprovedID
+TERMII_CHANNEL=dnd
+```
+
+### Brevo (Email) setup
+1. **Sign up at Brevo** – Go to <https://www.brevo.com> and create a free account.
+2. **Get API key** – After logging in, navigate to **Settings → API & SMTP** and generate a **V3 API key**.
+3. **Configure sender details** – In the same section, set your verified sender email (e.g., `greetings@yourdomain.com`) and sender name (e.g., `Salutia`).
+4. **Add to `.env`** – Populate the following variables:
+   - `BREVO_API_KEY`: the key you generated.
+   - `BREVO_SENDER_EMAIL`: the verified sender email.
+   - `BREVO_SENDER_NAME`: the name recipients will see.
+
+### Termii (Nigerian SMS) setup
+1. **Sign up at Termii** – Register at <https://www.termii.com> using a valid Nigerian phone number.
+2. **Get API key** – In the Termii dashboard, locate **API Keys** and generate a new key.
+3. **Set sender ID** – Register an alphanumeric Sender ID (e.g., `SALUTIA`) via the dashboard; approval typically takes 3‑7 business days.
+4. **Channel configuration** – Use the `dnd` channel so messages respect the Do-Not-Disturb lists on MTN, Airtel, Glo, and 9mobile.
+5. **Add to `.env`** – Populate:
+   - `TERMII_API_KEY`: the generated key.
+   - `TERMII_SENDER_ID`: your approved alphanumeric ID.
+   - `TERMII_CHANNEL`: keep as `dnd` (the default).
+
+### Verification
+- After saving the `.env` file, start the server (`python run.py`) and log in.
+- The dashboard should display **badges** or status indicators next to the Email and SMS modules showing “Live” when the respective API keys are present and valid.
+- Send a test greeting; you should receive an email via Brevo and an SMS via Termii (subject to rate limits).
+
+### Security note
+- The `.env` file is listed in `.gitignore` by default; **never** commit it to version control.
+- Keep your API keys secret and rotate them if exposure is suspected.
+
+---
+*End of guide*
