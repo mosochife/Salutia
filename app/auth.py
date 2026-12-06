@@ -56,7 +56,7 @@ def signup():
             db.session.commit()
             login_user(user)
             return redirect(url_for("auth.dashboard"))
-    return render_template("form.html", form=form, title="Create your account")
+    return render_template("signup.html", form=form)
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -69,7 +69,7 @@ def login():
             login_user(user)
             return redirect(url_for("auth.dashboard"))
         flash("Wrong email or password.")
-    return render_template("form.html", form=form, title="Log in")
+    return render_template("login.html", form=form)
 
 
 @bp.route("/logout", methods=["POST"])

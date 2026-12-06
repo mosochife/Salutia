@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Log In · Salutia{% endblock %}
+{% block content %}
+<div class="auth-container max-w-md mx-auto py-8">
+  <div class="card p-8 max-w-md mx-auto">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900 mb-4">Log In</h1>
+      <p class="text-gray-600">Welcome back! Log in to your account.</p>
+    </div>
+
+    <form method="post" class="space-y-5">
+      {{ form.hidden_tag() }}
+      
+      <div>
+        <label for="email" class="form-label">Email address</label>
+        {{ form.email(class="form-input", type="email", required=True) }}
+        {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+      
+      <div>
+        <label for="password" class="form-label">Password</label>
+        {{ form.password(class="form-input", required=True) }}
+        {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+      
+      <div class="flex items-center justify-between mb-5">
+        <div class="form-checkbox">
+          {{ form.remember(class="form-input") }}
+          <span class="ml-2 text-sm text-gray-600">Remember me</span>
+        </div>
+        <a href="{{ url_for('auth.password_reset') }}" class="text-sm text-indigo-600 hover:text-indigo-800">Forgot password?</a>
+      </div>
+      
+      <button type="submit" class="btn-primary w-full">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+        </svg>
+        Log In
+      </button>
+    </form>
+
+    <div class="text-center mt-6">
+      <p class="text-sm text-gray-600">Don't have an account?</p>
+      <a href="{{ url_for('auth.signup') }}" class="btn-secondary">Create Free Account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

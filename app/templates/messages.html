@@ -1,55 +1,93 @@
 {% extends "base.html" %}
 {% block title %}Messages · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <div class="bg-white rounded-xl p-6 shadow mb-8">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Messages</h1>
-    
-    <p class="text-gray-600 mb-6">
-      <a href="{{ url_for('messages.new') }}" class="inline-block bg-primary-600 text-white font-medium px-4 py-2 rounded-lg hover:bg-primary-700 transition">
-        New Greeting
-      </a>
-    </p>
-    
-    {% if messages|length > 0 %}
-    <table class="min-w-full rounded-xl overflow-hidden shadow-sm">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Season</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for m in messages %}
-        <tr class="border-b bg-white hover:bg-gray-50">
-          <td class="px-6 py-4 whitespace-nowrap">
-            <a href="{{ url_for('messages.detail', message_id=m.id) }}" class="text-primary-600 hover underline">{{ m.subject }}</a>
-          </td>
-          <td class="px-6 py-4 whitespace-nowrap">{{ m.season or "" }}</td>
-          <td class="px-6 py-4 whitespace-nowrap">
-            <span class="text-xs font-medium {% if m.status == 'sent' %}text-green-600{% elif m.status == 'draft' %}text-blue-600{% else %}text-red-600{% endif %}">
-              {{ m.status }}
-            </span>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="text-gray-500">No messages yet. <a href="{{ url_for('messages.new') }}" class="font-medium text-primary-600 hover:text-primary-800 transition">Create your first greeting</a>.</p>
-    {% endif %}
-    
-    <p class="mt-6 text-sm text-gray-500">
-      <a href="{{ url_for('auth.dashboard') }}" class="font-medium text-primary-600 hover:text-primary-800 transition">← Back to dashboard</a>
-    </p>
-  </div>
-</div>
+<div class="authenticated-layout">
 
-<div class="mt-6">
-  <h2 class="text-lg font-medium text-gray-900 mb-4">Quick Actions</h2>
-  <p class="text-gray-500">Launch a seasonal greeting campaign:</p>
-  <a href="{{ url_for('messages.seasonal_blast') }}" class="inline-block bg-primary-600 text-white font-medium px-6 py-3 rounded-lg hover:bg-primary-700 transition">
-    🎄 Send Christmas & New Year Greetings
-  </a>
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
+    </div>
+    <a href="{{ url_for('auth.logout')" class="btn-link">Log out</a>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></span>
+      Salutia
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard')" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg>
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index')" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new')" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253a5.75 5.75 0 010 3.852 5.75 5.75 0 000-3.852Z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast')" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-6v13M5 13a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2h-6v-2z"/></svg>
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index')" class="sidebar-link">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm7-12l2 2m0 0l2 2m-2-2v-2m2 2V10m-5 7h5m-5 3h5m-5-7h5m5 7V10"/></svg>
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-2xl mx-auto">
+      <div class="card mb-6">
+        <div class="card-header">
+          <h2 class="card-title">Messages</h2>
+          <a href="{{ url_for('auth.logout')" class="btn-link text-sm float-right">Log out</a>
+        </div>
+        <p class="text-gray-600 mb-4">
+          <a href="{{ url_for('messages.new')" class="underline text-indigo-600 hover:text-indigo-800 transition">New Greeting</a>
+        </p>
+        
+        {% if messages|length > 0 %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Season</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in messages %}
+            <tr class="border-b bg-white hover:bg-gray-50">
+              <td class="px-4 py-4 whitespace-nowrap">
+                <a href="{{ url_for('messages.detail', message_id=m.id)" class="text-indigo-600 hover underline">{{ m.subject }}</a>
+              </td>
+              <td class="px-4 py-4 whitespace-nowrap">{{ m.season or "" }}</td>
+              <td class="px-4 py-4 whitespace-nowrap">
+                <span class="status-{{ m.status }}">{{ m.status }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="text-gray-500">No messages yet. <a href="{{ url_for('messages.new')" class="font-medium text-indigo-600 hover:text-indigo-800 transition">Create your first greeting</a>.</p>
+        {% endif %}
+      </div>
+
+      <div class="mt-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Quick Actions</h2>
+        <p class="text-gray-500">Launch a seasonal greeting campaign:</p>
+        <a href="{{ url_for('messages.seasonal_blast')" class="btn-primary">🎄 Send Christmas & New Year Greetings</a>
+      </div>
+    </div>
+  </main>
+
 </div>
+{% endblock %}

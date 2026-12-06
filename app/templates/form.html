@@ -1,109 +1,131 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Salutia{% endblock %}
 {% block content %}
-<div class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
-  <div class="max-w-7xl mx-auto w-full space-y-0 md:grid md:grid-cols-2 md:gap-12 px-4">
-    
-    <!-- Sign Up Card (Left) -->
-    <div class="md:col-span-1 bg-white rounded-2xl p-8 shadow-lg max-w-md mx-auto mb-0">
-      <h2 class="text-2xl font-bold text-gray-900 title-font mb-6 tracking-tight">Create Free Account</h2>
-      
-      <form method="post" class="space-y-5">
-        {{ form.hidden_tag() }}
-        
-        {% if 'org_name' in form._fields %}
-        <!-- Organisation Name -->
-        <div>
-          <label for="org_name" class="block text-sm font-medium text-gray-700 mb-2 title-font">Organisation name</label>
-          {{ form.org_name(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True) }}
-          {% for e in form.org_name.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
-        </div>
-        {% endif %}
-        
-        {% if 'sender_type' in form._fields %}
-        <!-- Sender Type -->
-        <div>
-          <label for="sender_type" class="block text-sm font-medium text-gray-700 mb-2 title-font">Type</label>
-          {{ form.sender_type(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition", required=True) }}
-          {% for e in form.sender_type.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
-        </div>
-        {% endif %}
-        
-        <!-- Email (both forms have this) -->
-        <div>
-          <label for="email" class="block text-sm font-medium text-gray-700 mb-2 title-font">Email</label>
-          {{ form.email(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True, type="email") }}
-          {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
-        </div>
-        
-        <!-- Password (both forms have this) -->
-        <div>
-          <label for="password" class="block text-sm font-medium text-gray-700 mb-2 title-font">Password</label>
-          {{ form.password(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True, minlength=8) }}
-          {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
-        </div>
-        
-        {% if 'confirm' in form._fields %}
-        <!-- Confirm Password -->
-        <div>
-          <label for="confirm" class="block text-sm font-medium text-gray-700 mb-2 title-font">Confirm password</label>
-          {{ form.confirm(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True) }}
-          {% for e in form.confirm.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
-        </div>
-        {% endif %}
-        
-        <!-- CTA -->
-        <div>
-          <button type="submit" class="w-full bg-emerald-600 text-white font-medium py-3 rounded-xl hover:bg-emerald-700 transition focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
-            Create Account
-          </button>
-        </div>
-      </form>
+<div class="authenticated-layout">
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
     </div>
-    
-    <!-- Login Card (Right) -->
-    <div class="md:col-span-1 bg-white rounded-2xl p-8 shadow-lg max-w-md mx-auto mb-0">
-      <h2 class="text-2xl font-bold text-gray-900 title-font mb-6 tracking-tight">Log In</h2>
-      
-      <form method="post" class="space-y-5">
-        {{ form.hidden_tag() }}
+    <a href="{{ url_for('auth.logout')" class="btn-link">Log out</a>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></span>
+      Salutia
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard')" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg>
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index')" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new')" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253a5.75 5.75 0 010 3.852 5.75 5.75 0 000-3.852Z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast')" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-6v13M5 13a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2h-6v-2z"/></svg>
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index')" class="sidebar-link">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm7-12l2 2m0 0l2 2m-2-2v-2m2 2V10m-5 7h5m-5 3h5m-5-7h5m5 7V10"/></svg>
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-2xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         
-        <!-- Email -->
-        <div>
-          <label for="email" class="block text-sm font-medium text-gray-700 mb-2 title-font">Email</label>
-          {{ form.email(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-indigo-500 focus:outline-none transition placeholder-gray-400", required=True, type="email") }}
-          {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+        <!-- Sign Up Card (Left) -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create Free Account</h2>
+          </div>
+          <form method="post" class="space-y-5">
+            {{ form.hidden_tag() }}
+            
+            <div>
+              {{ form.org_name(class="form-input", required=True) }}
+              {% for e in form.org_name.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div>
+              {{ form.sender_type(class="form-input", required=True) }}
+              {% for e in form.sender_type.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div>
+              {{ form.email(class="form-input", type="email", required=True) }}
+              {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div>
+              {{ form.password(class="form-input", required=True, minlength=8) }}
+              {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div>
+              {{ form.confirm(class="form-input", required=True) }}
+              {% for e in form.confirm.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <button type="submit" class="btn-primary w-full">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+              </svg>
+              Create Account
+            </button>
+          </form>
         </div>
         
-        <!-- Password -->
-        <div>
-          <label for="password" class="block text-sm font-medium text-gray-700 mb-2 title-font">Password</label>
-          {{ form.password(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-indigo-500 focus:outline-none transition placeholder-gray-400", required=True) }}
-          {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+        <!-- Login Card (Right) -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Log In</h2>
+          </div>
+          <form method="post" class="space-y-5">
+            {{ form.hidden_tag() }}
+            
+            <div>
+              {{ form.email(class="form-input", type="email", required=True) }}
+              {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div>
+              {{ form.password(class="form-input", required=True) }}
+              {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+            </div>
+            
+            <div class="flex items-center justify-between mb-5">
+              <div class="form-checkbox">
+                {{ form.remember(class="form-input") }}
+                <span class="ml-2 text-sm text-gray-600">Remember me</span>
+              </div>
+              <a href="#" class="text-sm text-indigo-600 hover:text-indigo-800">Forgot password?</a>
+            </div>
+            
+            <button type="submit" class="btn-secondary w-full">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+              </svg>
+              Log In
+            </button>
+          </form>
         </div>
         
-        <!-- Remember Me -->
-        <div class="flex items-center mb-6">
-          {{ form.remember(class="w-4 h-4 rounded border-gray-300 focus:ring-2 focus-indigo-500 focus:outline-none cursor-pointer") }}
-          <span class="ml-3 text-sm text-gray-600">Remember me</span>
-        </div>
-        
-        <!-- CTA -->
-        <div>
-          <button type="submit" class="w-full bg-indigo-600 text-white font-medium py-3 rounded-xl hover:bg-indigo-700 transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-            Log In
-          </button>
-        </div>
-      </form>
-      
-      <!-- Divider -->
-      <div class="mt-8 flex items-center gap-4">
-        <span class="w-px h-6 bg-gray-200"></span>
-        <span class="text-sm text-gray-500">or continue with</span>
-        <span class="w-px h-6 bg-gray-200"></span>
       </div>
     </div>
-    
-  </div>
+  </main>
+
 </div>
 {% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Create Free Account · Salutia{% endblock %}
+{% block content %}
+<div class="auth-container max-w-md mx-auto py-8">
+  <div class="card p-8 max-w-md mx-auto">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900 mb-4">Create Account</h1>
+      <p class="text-gray-600">Join Salutia and start sending greetings to your school or hotel community.</p>
+    </div>
+
+    <form method="post" class="space-y-5">
+      {{ form.hidden_tag() }}
+
+      <div>
+        <label for="org_name" class="form-label">Organisation name</label>
+        {{ form.org_name(class="form-input", required=True) }}
+        {% for e in form.org_name.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div>
+        <label for="sender_type" class="form-label">Organisation type</label>
+        {{ form.sender_type(class="form-input", required=True) }}
+        {% for e in form.sender_type.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div>
+        <label for="email" class="form-label">Email address</label>
+        {{ form.email(class="form-input", type="email", required=True) }}
+        {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div>
+        <label for="password" class="form-label">Password</label>
+        {{ form.password(class="form-input", required=True, minlength=8) }}
+        {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div>
+        <label for="confirm" class="form-label">Confirm password</label>
+        {{ form.confirm(class="form-input", required=True) }}
+        {% for e in form.confirm.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn-primary w-full">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+        </svg>
+        Create Account
+      </button>
+    </form>
+
+    <div class="text-center mt-6">
+      <p class="text-sm text-gray-600">Already have an account?</p>
+      <a href="{{ url_for('auth.login') }}" class="btn-primary">Log In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

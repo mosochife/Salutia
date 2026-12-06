@@ -1,41 +1,87 @@
 {% extends "base.html" %}
 {% block title %}Upload Contacts CSV · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <div class="bg-white rounded-xl p-6 shadow mb-8">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Upload Contacts CSV</h1>
-    <p class="text-gray-600 mb-6">
-      Upload a CSV with headers: <code class="bg-gray-100 px-2 py-1 rounded text-sm">name,email,phone</code>. Nigerian local numbers like <code class="bg-gray-100 px-2 py-1 rounded text-sm">08031234567</code> are automatically converted to <code class="bg-gray-100 px-2 py-1 rounded text-sm">+2348031234567</code>.
-    </p>
-    
-    <a href="/contacts/sample-csv" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition inline-block">📥 Download Sample CSV Template</a>
+<div class="authenticated-layout">
 
-    
-    <a href="/contacts/sample-csv" class="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition mb-4 inline-block">📥 Download Sample CSV Template</a>
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
+    </div>
+    <a href="{{ url_for('auth.logout')" class="btn-link">Log out</a>
+  </header>
 
-<form method="post" enctype="multipart/form-data">
-      {{ form.hidden_tag() }}
-      
-      <div class="mb-4">
-        {{ form.csv_file.label }} {{ form.csv_file(class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition") }}
-        {% for e in form.csv_file.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></span>
+      Salutia
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard')" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg>
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index')" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new')" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253a5.75 5.75 0 010 3.852 5.75 5.75 0 000-3.852Z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast')" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-6v13M5 13a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2h-6v-2z"/></svg>
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index')" class="sidebar-link">
+        <svg class="sidebar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm7-12l2 2m0 0l2 2m-2-2v-2m2 2V10m-5 7h5m-5 3h5m-5-7h5m5 7V10"/></svg>
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-2xl mx-auto">
+      <div class="card mb-6">
+        <div class="card-header">
+          <h2 class="card-title">Upload Contacts CSV</h2>
+          <a href="{{ url_for('auth.logout')" class="btn-link text-sm float-right">Log out</a>
+        </div>
+        <p class="text-gray-600 mb-4">
+          Upload a CSV with headers: <code class="bg-gray-100 px-2 py-1 rounded text-sm">name,email,phone</code>. Nigerian local numbers like <code class="bg-gray-100 px-2 py-1 rounded text-sm">08031234567</code> are automatically converted to <code class="bg-gray-100 px-2 py-1 rounded text-sm">+2348031234567</code>.
+        </p>
+        
+        <a href="/contacts/sample-csv" class="btn-secondary w-full mb-4">📥 Download Sample CSV Template</a>
+        
+        <form method="post" enctype="multipart/form-data">
+          {{ form.hidden_tag() }}
+          
+          <div class="mb-4">
+            {{ form.csv_file.label }} {{ form.csv_file(class="form-input block w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-2 focus-indigo-500 focus:outline-none transition") }}
+            {% for e in form.csv_file.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+          </div>
+          
+          <div class="mb-6">
+            {{ form.consent.label }} {{ form.consent(class="form-input form-checkbox rounded border-gray-300 focus:ring-indigo-500 focus:outline-none") }}
+            {% for e in form.consent.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
+          </div>
+          
+          <button type="submit" class="btn-primary w-full">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/>
+            </svg>
+            Upload CSV
+          </button>
+        </form>
       </div>
-      
-      <div class="mb-6">
-        {{ form.consent.label }} {{ form.consent(class="form-checkbox rounded border-gray-300 focus:ring-primary-500 focus:outline-none") }}
-        {% for e in form.consent.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
-      </div>
-      
-      <button type="submit" class="w-full bg-primary-600 text-white font-medium py-3 rounded-lg hover:bg-primary-700 transition">
-        Upload CSV
-      </button>
-    </form>
-  </div>
-</div>
 
-<div class="mt-8 text-center">
-  <a href="{{ url_for('contacts.index') }}" class="text-gray-600 hover:text-primary-600 transition font-medium">
-    ← Back to contacts
-  </a>
+      <div class="mt-8 text-center">
+        <a href="{{ url_for('contacts.index')" class="text-gray-600 hover:text-indigo-600 transition font-medium">← Back to contacts</a>
+      </div>
+    </div>
+  </main>
+
 </div>
 {% endblock %}

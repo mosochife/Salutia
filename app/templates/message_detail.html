@@ -1,88 +1,74 @@
 {% extends "base.html" %}
 {% block title %}{{ message.subject }} · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <div class="bg-white rounded-xl p-6 shadow mb-8">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ message.subject }}</h1>
-        {% if message.season %}<p class="text-sm text-gray-500"><strong>Season:</strong> {{ message.season }}</p>{% endif %}
-        <p class="text-sm text-gray-500"><strong>Status:</strong> {{ message.status }}</p>
-      </div>
-      <div class="mt-3 sm:mt-0 sm:ml-4">
-        <a href="{{ url_for('messages.index') }}" class="text-sm text-primary-600 hover underline">← All messages</a>
-      </div>
+<div class="authenticated-layout">
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
     </div>
-    
-    <p class="text-sm text-gray-500 mb-4">
-      <strong>SMS Check:</strong> {{ sms_info.length }}/{{ sms_info.limit }} chars
-      ({{ sms_info.parts }} SMS {{ "part" if sms_info.parts == 1 else "parts" }})
-    </p>
-    
-    {% if sms_info.warnings %}
-    <ul class="mb-4 space-y-2">
-      {% for w in sms_info.warnings %}
-      <li class="text-sm text-red-600"><strong>Warning:</strong> {{ w }}</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    
-    <pre class="mt-4 p-4 bg-gray-50 rounded-md text-sm break-all overflow-x-auto">{{ message.body }}</pre>
-    
-    <h2 class="mt-6 text-xl font-bold text-gray-900">Audience Preview</h2>
-    <table class="min-w-full mt-4 rounded-xl overflow-hidden shadow-sm">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Channel</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Eligible</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Skipped</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ch, stats in preview.items() %}
-        <tr class="border-b bg-white hover:bg-gray-50">
-          <td class="px-6 py-4 whitespace-nowrap">{{ ch }}</td>
-          <td class="px-6 py-4 whitespace-nowrap">{{ stats.eligible }}</td>
-          <td class="px-6 py-4 whitespace-nowrap">{{ stats.skipped }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    
-    <h2 class="mt-6 text-xl font-bold text-gray-900">Send Now</h2>
-    <form method="post" action="{{ url_for('messages.send', message_id=message.id ) }}">
-      {{ form.hidden_tag() }}
-      {{ form.channel.label }} {{ form.channel() }}
-      <button type="submit" class="mt-4 w-full bg-primary-600 text-white font-medium py-3 rounded-lg hover:bg-primary-700 transition">
-        Send
-      </button>
-    </form>
-    
-    {% if history %}
-    <h2 class="mt-6 text-xl font-bold text-gray-900">Send History</h2>
-    <table class="min-w-full mt-4 rounded-xl overflow-hidden shadow-sm">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Channel</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Outcome</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Count</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in history %}
-        <tr class="border-b bg-white hover:bg-gray-50">
-          <td class="px-6 py-4 whitespace-nowrap">{{ row.channel }}</td>
-          <td class="px-6 py-4 whitespace-nowrap">
-            <span class="text-xs font-medium {% if row.status == 'sent' %}text-green-600{% elif row.status == 'failed' %}text-red-600{% else %}text-yellow-600{% endif %}">
-              {{ row.status }}
-            </span>
-          </td>
-          <td class="px-6 py-4 whitespace-nowrap">{{ row.n }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
-  </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-link">Log out</a>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo">Salutia</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index') }}" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new') }}" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast') }}" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index') }}" class="sidebar-link">
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-2xl mx-auto">
+      <div class="card mb-6"><div class="card-header"><h2 class="card-title">{{ message.subject }}</h2><a href="{{ url_for('auth.logout') }}" class="btn-link text-sm float-right">Log out</a></div>
+        <p class="text-sm text-gray-500 mb-4"><strong>SMS Check:</strong> {{ sms_info.length }}/{{ sms_info.limit }} chars ({{ sms_info.parts }} SMS {{ "part" if sms_info.parts == 1 else "parts" }})</p>
+        {% if sms_info.warnings %}
+        <ul class="mb-4 space-y-2">
+          {% for w in sms_info.warnings %}
+          <li class="text-sm text-red-600"><strong>Warning:</strong> {{ w }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <pre class="mt-4 p-4 bg-gray-50 rounded-md text-sm break-all overflow-x-auto">{{ message.body }}</pre>
+      </div>
+
+      <div class="card mb-6"><div class="card-header"><h2 class="card-title">Audience Preview</h2></div>
+        <table class="table"><thead><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Channel</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Eligible</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Skipped</th></tr></thead><tbody>{% for ch, stats in preview.items() %}<tr class="border-b bg-white hover:bg-gray-50"><td class="px-4 py-4 whitespace-nowrap">{{ ch }}</td><td class="px-4 py-4 whitespace-nowrap">{{ stats.eligible }}</td><td class="px-4 py-4 whitespace-nowrap">{{ stats.skipped }}</td></tr>{% endfor %}</tbody></table>
+      </div>
+
+      <div class="card"><div class="card-header"><h2 class="card-title">Send Now</h2></div>
+        <form method="post" action="{{ url_for('messages.send', message_id=message.id) }}">
+          {{ form.hidden_tag() }}
+          {{ form.channel.label }} {{ form.channel() }}
+          <button type="submit" class="btn-primary w-full"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l4-4m0 0l4-4M6 20l6-6M10 6l4 4"/></svg>Send</button>
+        </form>
+      </div>
+
+      {% if history %}
+      <div class="card mt-6"><div class="card-header"><h2 class="card-title">Send History</h2></div>
+        <table class="table"><thead><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Channel</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Outcome</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Count</th></tr></thead><tbody>{% for row in history %}<tr class="border-b bg-white hover:bg-gray-50"><td class="px-4 py-4 whitespace-nowrap">{{ row.channel }}</td><td class="px-4 py-4 whitespace-nowrap"><span class="status-{{ row.status }}">{{ row.status }}</span></td><td class="px-4 py-4 whitespace-nowrap">{{ row.n }}</td></tr>{% endfor %}</tbody></table>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
 </div>
 {% endblock %}

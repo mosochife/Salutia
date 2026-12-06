@@ -1,67 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Contacts · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <div class="bg-white rounded-xl p-6 shadow mb-8">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">Contacts</h1>
-    
-    <p class="text-gray-600 mb-6">
-      <a href="{{ url_for('contacts.upload') }}" class="underline text-primary-600 hover:text-primary-800 transition">
-        Upload contacts from CSV
-      </a>
-    </p>
-    
-    {% if contacts|length > 0 %}
-    <div class="overflow-x-auto">
-      <table class="min-w-full rounded-xl overflow-hidden shadow-sm">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for c in contacts %}
-          <tr class="border-b bg-white hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap">{{ c.name or "" }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ c.email or "" }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ c.phone or "" }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {% if c.sms_opted_out_at or c.email_opted_out_at %}
-                <span class="text-sm font-medium text-red-600">Opted out</span>
-              {% else %}
-                <span class="text-sm font-medium text-green-600">Active</span>
-              {% endif %}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <form method="post" action="{{ url_for('contacts.toggle_optout', contact_id=c.id) }}" class="inline">
-                {{ action_form.hidden_tag() }}
-                <button type="submit" class="text-xs font-medium {% if c.sms_opted_out_at or c.email_opted_out_at %}text-red-600{% else %}text-green-600{% endif %} hover:text-gray-800 transition">
-                  {{ "Re-subscribe" if (c.sms_opted_out_at or c.email_opted_out_at) else "Opt out" }}
-                </button>
-              </form>
-              <form method="post" action="{{ url_for('contacts.delete', contact_id=c.id) }}" class="inline ml-4">
-                {{ action_form.hidden_tag() }}
-                <button type="submit" class="text-xs font-medium text-red-500 hover:text-red-400 transition">
-                  Delete
-                </button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+<div class="authenticated-layout">
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
     </div>
-    {% else %}
-    <p class="text-gray-500">No contacts yet. <a href="{{ url_for('contacts.index') }}" class="font-medium text-primary-600 hover:text-primary-800 transition">Add your first contact</a>.</p>
-    {% endif %}
-    
-    <p class="mt-6 text-sm text-gray-500">
-      <a href="{{ url_for('auth.dashboard') }}" class="font-medium text-primary-600 hover:text-primary-800 transition">← Back to dashboard</a>
-    </p>
-  </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-link">Log out</a>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo">Salutia</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index') }}" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new') }}" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast') }}" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index') }}" class="sidebar-link">
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-2xl mx-auto">
+      <div class="card mb-6"><div class="card-header"><h2 class="card-title">Contacts</h2><a href="{{ url_for('auth.logout') }}" class="btn-link text-sm float-right">Log out</a></div>
+        <p class="text-gray-600 mb-4"><a href="{{ url_for('contacts.upload') }}" class="underline text-indigo-600 hover:text-indigo-800 transition">Upload contacts from CSV</a></p>
+        {% if contacts|length > 0 %}
+        <div class="overflow-x-auto">
+          <table class="table"><thead><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th></tr></thead><tbody>{% for c in contacts %}<tr class="border-b bg-white hover:bg-gray-50"><td class="px-4 py-4 whitespace-nowrap">{{ c.name or "" }}</td><td class="px-4 py-4 whitespace-nowrap">{{ c.email or "" }}</td><td class="px-4 py-4 whitespace-nowrap">{{ c.phone or "" }}</td><td class="px-4 py-4 whitespace-nowrap">{% if c.sms_opted_out_at or c.email_opted_out_at %}<span class="badge badge-emerald">Opted out</span>{% else %}<span class="badge badge-indigo">Active</span>{% endif %}</td><td class="px-4 py-4 whitespace-nowrap"><form method="post" action="{{ url_for('contacts.toggle_optout', contact_id=c.id) }}" class="inline">{{ action_form.hidden_tag() }}<button type="submit" class="text-xs font-medium {% if c.sms_opted_out_at or c.email_opted_out_at %}text-red-600{% else %}text-green-600{% endif %} hover:text-gray-800 transition">{{ "Re-subscribe" if (c.sms_opted_out_at or c.email_opted_out_at) else "Opt out" }}</button></form><form method="post" action="{{ url_for('contacts.delete', contact_id=c.id) }}" class="inline ml-2"><button type="submit" class="text-xs font-medium text-red-500 hover:text-red-400 transition">Delete</button></form></td></tr>{% endfor %}</tbody></table>
+        {% else %}
+        <p class="text-gray-500">No contacts yet. <a href="{{ url_for('contacts.upload') }}" class="font-medium text-indigo-600 hover:text-indigo-800 transition">Add your first contact</a>.</p>
+        {% endif %}
+      </div>
+
+      <p class="mt-6 text-sm text-gray-500"><a href="{{ url_for('auth.dashboard') }}" class="font-medium text-indigo-600 hover:text-indigo-800 transition">Back to dashboard</a></p>
+    </div>
+  </main>
+
 </div>
 {% endblock %}

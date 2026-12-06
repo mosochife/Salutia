@@ -1,124 +1,50 @@
 {% extends "base.html" %}
+{% block title %}Dashboard · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto py-8">
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-    <!-- Total Contacts Card -->
-    <div class="bg-white rounded-xl p-6 shadow border-l-4 border-primary-600">
-      <div class="flex items-start">
-        <div class="w-12 h-12 rounded-md bg-primary-100 flex items-center justify-center flex-shrink-0">
-          <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path class="w-6 h-6" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Zm0 2.096a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
-          </svg>
-        </div>
-        <div class="ml-4">
-          <p class="text-xs text-gray-500 uppercase tracking-wider">Total Contacts</p>
-          <p class="text-3xl font-bold text-gray-900" id="total-contacts">{{ total_contacts|default(0) }}</p>
-        </div>
-      </div>
-    </div>
-    <!-- Active Subscribers Card -->
-    <div class="bg-white rounded-xl p-6 shadow border-l-4 border-success-600">
-      <div class="flex items-start">
-        <div class="w-12 h-12 rounded-md bg-success-100 flex items-center justify-center flex-shrink-0">
-          <svg class="w-6 h-6 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path class="w-6 h-6" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Zm0 2.096a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
-          </svg>
-        </div>
-        <div class="ml-4">
-          <p class="text-xs text-gray-500 uppercase tracking-wider">Active Subscribers</p>
-          <p class="text-3xl font-bold text-gray-900" id="active-subscribers">{{ active_subs|default(0) }}</p>
-        </div>
-      </div>
-    </div>
-    <!-- Sent Campaigns Card -->
-    <div class="bg-white rounded-xl p-6 shadow border-l-4 border-info-600">
-      <div class="flex items-start">
-        <div class="w-12 h-12 rounded-md bg-info-100 flex items-center justify-center flex-shrink-0">
-          <svg class="w-6 h-6 text-info-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path class="w-6 h-6" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Zm0 2.096a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
-          </svg>
-        </div>
-        <div class="ml-4">
-          <p class="text-xs text-gray-500 uppercase tracking-wider">Sent Campaigns</p>
-          <p class="text-3xl font-bold text-gray-900" id="sent-campaigns">{{ sent_camp|default(0) }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="authenticated-layout">
 
-  <!-- Delivery Provider Status Card -->
-  <div class="bg-white rounded-xl p-6 shadow border-l-4 border-primary-600">
-    <h2 class="text-lg font-medium text-gray-900 mb-4">Delivery Provider Status</h2>
-    <div class="flex flex-col md:flex-row gap-4">
-      <!-- Email (Brevo) Badge -->
-      <div class="w-full md:w-1/2">
-        <div class="bg-primary-100 text-primary-600 rounded-md p-4 shadow flex items-center justify-center">
-          <span>
-            {% if BREVO_API_KEY %}
-              🟢 Live Mode Ready
-            {% else %}
-              🟡 Sandbox Mode (Console Log)
-            {% endif %}
-          </span>
-        </div>
-      </div>
-      <!-- Nigerian SMS (Termii) Badge -->
-      <div class="w-full md:w-1/2">
-        <div class="bg-primary-100 text-primary-600 rounded-md p-4 shadow flex items-center justify-center">
-          <span>
-            {% if TERMII_API_KEY %}
-              🟢 Live Mode Ready
-            {% else %}
-              🟡 Sandbox Mode (Console Log)
-            {% endif %}
-          </span>
-        </div>
-      </div>
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="org-badge">
+      <span class="org-name">Salutia</span>
     </div>
-  </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-link">Log out</a>
+  </header>
 
-  <!-- Quick action stats section -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-    <div class="bg-white rounded-xl p-6 shadow">
-      <h2 class="text-lg font-medium text-gray-900 mb-4">Quick Stats</h2>
-      <p class="text-gray-500">Your contact list and campaign metrics are tracked here.</p>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="logo">Salutia</span>
     </div>
-    <div class="bg-white rounded-xl p-6 shadow">
-      <h2 class="text-lg font-medium text-gray-900 mb-4">Organisation</h2>
-      <p class="text-gray-500">School or Hotel settings.</p>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('auth.dashboard') }}" class="sidebar-link {% if request.endpoint in ['auth.dashboard', 'messages.index'] %}active{% endif %}">
+        Dashboard
+      </a>
+      <a href="{{ url_for('contacts.index') }}" class="sidebar-link {% if request.endpoint.startswith('contacts.') %}active{% endif %}">
+        Contacts
+      </a>
+      <a href="{{ url_for('messages.new') }}" class="sidebar-link {% if request.endpoint == 'messages.new' %}active{% endif %}">
+        AI Composer
+      </a>
+      <a href="{{ url_for('messages.seasonal_blast') }}" class="sidebar-link {% if request.endpoint == 'messages.seasonal_blast' %}active{% endif %}">
+        Seasonal Blasts
+      </a>
+      <a href="{{ url_for('messages.index') }}" class="sidebar-link">
+        Delivery Logs
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="card"><div class="flex items-start"><div class="w-10 h-10 rounded-md bg-indigo-100 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></div><div class="ml-3"><p class="text-xs text-gray-500 uppercase tracking-wider">Total Contacts</p><p class="text-2xl font-bold text-gray-900" id="total-contacts">{{ total_contacts|default(0) }}</p></div></div></div>
+      <div class="card"><div class="flex items-start"><div class="w-10 h-10 rounded-md bg-success-100 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></div><div class="ml-3"><p class="text-xs text-gray-500 uppercase tracking-wider">Active Subscribers</p><p class="text-2xl font-bold text-gray-900" id="active-subscribers">{{ active_subs|default(0) }}</p></div></div></div>
+      <div class="card"><div class="flex items-start"><div class="w-10 h-10 rounded-md bg-info-100 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-info-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 6v2a2 2 0 002 2h4a2 2 0 002-2v-2M7 7h6v6H7V7zm5-3v8m4-11h-8v8m0-8h8V7z"/></svg></div><div class="ml-3"><p class="text-xs text-gray-500 uppercase tracking-wider">Sent Campaigns</p><p class="text-2xl font-bold text-gray-900" id="sent-campaigns">{{ sent_camp|default(0) }}</p></div></div></div>
     </div>
-    <!-- Seasonal Blast Card -->
-    <div class="bg-white rounded-xl p-6 shadow border-l-4 border-success-600">
-      <div class="flex items-start">
-        <div class="w-12 h-12 rounded-md bg-success-100 flex items-center justify-center flex-shrink-0">
-          <svg class="w-6 h-6 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path class="w-6 h-6" d="M12 6.253a5.75 5.75 0 1 0 0 11.5 5.75 5.75 0 0 0 0-11.5Zm0 2.096a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/>
-          </svg>
-        </div>
-        <div class="ml-4">
-          <p class="text-xs text-gray-500 uppercase tracking-wider">Seasonal Blast</p>
-          <p class="text-sm font-medium text-gray-900">Send Christmas & New Year greetings</p>
-        </div>
-      </div>
-      <div class="mt-4">
-        <a href="{{ url_for('messages.seasonal_blast') }}" class="inline-block bg-success-600 text-white font-medium px-4 py-2 rounded-lg hover:bg-success-700 transition">Launch Seasonal Blast</a>
-      </div>
-    </div>
-  </div>
+    <div class="card mb-4"><h2 class="card-title">Delivery Provider Status</h2><div class="flex flex-col md:flex-row gap-3"><span class="pill-sandbox">Sandbox Mode (Console Log)</span><span class="pill-sandbox">Sandbox Mode (Console Log)</span></div></div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"><div class="card"><div class="kpi-card"><div class="kpi-value" id="quick-stats-1">0</div><div class="kpi-label">Contacts</div></div></div><div class="card"><div class="kpi-card"><div class="kpi-value" id="quick-stats-2">0</div><div class="kpi-label">Campaigns</div></div></div></div>
+  </main>
+
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  // Initialize any interactive elements
-  const navLinks = document.querySelectorAll('nav a');
-  navLinks.forEach(link => {
-    link.addEventListener('click', function(e) {
-      // Simple active state toggle
-      navLinks.forEach(l => l.classList.remove('font-medium', 'text-primary-600'));
-      navLinks.forEach(l => l.classList.add('text-gray-600'));
-      this.classList.add('font-medium', 'text-primary-600');
-    });
-  });
-});
-</script>
 {% endblock %}
