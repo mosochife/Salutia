@@ -37,6 +37,9 @@ python -m pytest -q
 
 # 4. Start the local server
 python run.py
+
+# (Optional) Start on port 5001, accessible on the local network
+./run_salutia.sh
 ```
 
 Open `http://127.0.0.1:5000` in your browser to create your school or hotel account.

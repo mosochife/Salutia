@@ -355,7 +355,7 @@ def seasonal_blast():
     from flask import current_app
 
     # Initialize provider
-    if current_app.config.get("TESTING"):
+    if current_app.config.get("TESTING") or not current_app.config.get("is_live_provider_configured"):
         from app.messaging import ConsoleProvider
         provider = ConsoleProvider()
     else:

@@ -1,167 +1,109 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Salutia{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <div class="bg-white rounded-xl p-6 shadow mb-8">
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">{{ title }}</h1>
+<div class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="max-w-7xl mx-auto w-full space-y-0 md:grid md:grid-cols-2 md:gap-12 px-4">
     
-    <!-- ✨ Draft with AI Panel -->
-    <div class="bg-gradient-to-b from-primary-50 to-gray-50 rounded-xl p-5 mb-6 border-l-4 border-primary-500">
-      <h2 class="text-xl font-semibold text-primary-600 mb-3">✨ Draft with AI</h2>
-      <p class="text-gray-600 mb-4">Generate a personalized greeting for your school or hotel in seconds.</p>
+    <!-- Sign Up Card (Left) -->
+    <div class="md:col-span-1 bg-white rounded-2xl p-8 shadow-lg max-w-md mx-auto mb-0">
+      <h2 class="text-2xl font-bold text-gray-900 title-font mb-6 tracking-tight">Create Free Account</h2>
       
-      <form id="ai-draft-form" class="space-y-4">
+      <form method="post" class="space-y-5">
+        {{ form.hidden_tag() }}
         
+        {% if 'org_name' in form._fields %}
+        <!-- Organisation Name -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Organisation Name</label>
-          <input type="text" name="org_name" value="{{ current_user.email.split('@')[0] | capitalize if current_user.email else '' }}" 
-                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition"
-                 required>
+          <label for="org_name" class="block text-sm font-medium text-gray-700 mb-2 title-font">Organisation name</label>
+          {{ form.org_name(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True) }}
+          {% for e in form.org_name.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
+        {% endif %}
         
+        {% if 'sender_type' in form._fields %}
+        <!-- Sender Type -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Organisation Type</label>
-          <select name="sender_type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
-            <option value="school" {% if form and form.sender_type and form.sender_type.data == 'school' %}selected{% endif %}>School</option>
-            <option value="hotel" {% if form and form.sender_type and form.sender_type.data == 'hotel' %}selected{% endif %}>Hotel</option>
-          </select>
+          <label for="sender_type" class="block text-sm font-medium text-gray-700 mb-2 title-font">Type</label>
+          {{ form.sender_type(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition", required=True) }}
+          {% for e in form.sender_type.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
+        {% endif %}
         
+        <!-- Email (both forms have this) -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Occasion</label>
-          <select name="occasion" id="ai-occasion" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
-            <option value="school_term_resumption">School: Term Resumption</option>
-            <option value="school_pta_meeting">School: PTA General Meeting</option>
-            <option value="school_exam_success">School: Exam Success Wishes</option>
-            <option value="school_independence_day">School: Independence Day</option>
-            <option value="school_eid_mubarak">School: Eid Mubarak</option>
-            <option value="school_christmas">School: Christmas Greetings</option>
-            <option value="hotel_vip_welcome">Hotel: VIP Guest Welcome</option>
-            <option value="hotel_weekend_offer">Hotel: Weekend Hospitality Offer</option>
-            <option value="hotel_new_year">Hotel: New Year Greetings</option>
-            <option value="hotel_christmas">Hotel: Christmas Greetings</option>
-          </select>
+          <label for="email" class="block text-sm font-medium text-gray-700 mb-2 title-font">Email</label>
+          {{ form.email(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True, type="email") }}
+          {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
         
+        <!-- Password (both forms have this) -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Tone</label>
-          <select name="tone" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:outline-none transition">
-            <option value="friendly">Friendly</option>
-            <option value="formal">Formal</option>
-            <option value="celebratory">Celebratory</option>
-          </select>
+          <label for="password" class="block text-sm font-medium text-gray-700 mb-2 title-font">Password</label>
+          {{ form.password(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True, minlength=8) }}
+          {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
         
-        <div class="flex items-center">
-          <input type="checkbox" name="sms_safe" id="ai-sms-safe" class="w-4 h-4 rounded border-gray-300 focus:ring-primary-500 focus:outline-none cursor-pointer">
-          <label for="ai-sms-safe" class="ml-2 text-sm text-gray-600">
-            SMS Safe (≤160 chars, GSM-7)
-          </label>
+        {% if 'confirm' in form._fields %}
+        <!-- Confirm Password -->
+        <div>
+          <label for="confirm" class="block text-sm font-medium text-gray-700 mb-2 title-font">Confirm password</label>
+          {{ form.confirm(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-emerald-500 focus:outline-none transition placeholder-gray-400", required=True) }}
+          {% for e in form.confirm.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
         </div>
+        {% endif %}
         
-        <button type="submit" 
-                class="w-full bg-primary-600 text-white font-medium py-3 rounded-lg hover:bg-primary-700 transition focus:outline-none focus:ring-2 focus:ring-primary-500"
-                id="ai-generate-btn">
-          Generate Greeting
-        </button>
+        <!-- CTA -->
+        <div>
+          <button type="submit" class="w-full bg-emerald-600 text-white font-medium py-3 rounded-xl hover:bg-emerald-700 transition focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+            Create Account
+          </button>
+        </div>
       </form>
     </div>
     
-    <!-- Original form content -->
-    <form method="post" class="space-y-4">
-      {{ form.hidden_tag() }}
-      {% for field in form if field.type != "CSRFTokenField" %}
-        <p>
-          {{ field.label }} {{ field() }}
-          {% for e in field.errors %}<br><small class="text-red-600">{{ e }}</small>{% endfor %}
-        </p>
-      {% endfor %}
-      <p id="sms-meter" hidden></p>
-      <button type="submit">{{ title }}</button>
-    </form>
+    <!-- Login Card (Right) -->
+    <div class="md:col-span-1 bg-white rounded-2xl p-8 shadow-lg max-w-md mx-auto mb-0">
+      <h2 class="text-2xl font-bold text-gray-900 title-font mb-6 tracking-tight">Log In</h2>
+      
+      <form method="post" class="space-y-5">
+        {{ form.hidden_tag() }}
+        
+        <!-- Email -->
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700 mb-2 title-font">Email</label>
+          {{ form.email(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-indigo-500 focus:outline-none transition placeholder-gray-400", required=True, type="email") }}
+          {% for e in form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        
+        <!-- Password -->
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700 mb-2 title-font">Password</label>
+          {{ form.password(class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus-indigo-500 focus:outline-none transition placeholder-gray-400", required=True) }}
+          {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        
+        <!-- Remember Me -->
+        <div class="flex items-center mb-6">
+          {{ form.remember(class="w-4 h-4 rounded border-gray-300 focus:ring-2 focus-indigo-500 focus:outline-none cursor-pointer") }}
+          <span class="ml-3 text-sm text-gray-600">Remember me</span>
+        </div>
+        
+        <!-- CTA -->
+        <div>
+          <button type="submit" class="w-full bg-indigo-600 text-white font-medium py-3 rounded-xl hover:bg-indigo-700 transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+            Log In
+          </button>
+        </div>
+      </form>
+      
+      <!-- Divider -->
+      <div class="mt-8 flex items-center gap-4">
+        <span class="w-px h-6 bg-gray-200"></span>
+        <span class="text-sm text-gray-500">or continue with</span>
+        <span class="w-px h-6 bg-gray-200"></span>
+      </div>
+    </div>
+    
   </div>
 </div>
-
-<script>
-(function () {
-  const body = document.getElementById("body");
-  const meter = document.getElementById("sms-meter");
-  if (!body || !meter) return;
-
-  function updateMeter() {
-    const text = body.value || "";
-    const hasUnicode = /[^\x00-\x7F]/.test(text);
-    const singleLimit = hasUnicode ? 70 : 160;
-    const multiLimit = hasUnicode ? 67 : 153;
-    const len = text.length;
-    const parts = len === 0 ? 0 : (len <= singleLimit ? 1 : Math.ceil(len / multiLimit));
-
-    let msg = `SMS preview: ${len}/${singleLimit} chars (${parts} SMS ${parts === 1 ? "part" : "parts"})`;
-    if (hasUnicode) msg += " — Warning: emoji/non-GSM character reduces limit to 70 chars!";
-    else if (parts > 1) msg += " — Warning: exceeds 160 chars, billed as multiple SMS parts.";
-    meter.textContent = msg;
-    meter.hidden = false;
-  }
-
-  body.addEventListener("input", updateMeter);
-  updateMeter();
-})();
-
-// AI Draft Form Handler
-document.getElementById('ai-draft-form')?.addEventListener('submit', async function(e) {
-  e.preventDefault();
-  const submitBtn = document.getElementById('ai-generate-btn');
-  const originalText = submitBtn.textContent;
-  
-  submitBtn.textContent = 'Generating...';
-  submitBtn.disabled = true;
-  
-  try {
-    const formData = new FormData(this);
-    const response = await fetch(window.location.origin + window.location.pathname + '?ai_draft=1', {
-      method: 'POST',
-      body: formData,
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest'
-      }
-    });
-    
-    const result = await response.json();
-    
-    if (response.ok && result.subject && result.body) {
-      // Populate the form fields with the AI-generated content
-      const subjectField = document.querySelector('input[name="subject"]');
-      const bodyField = document.querySelector('textarea[name="body"]');
-      const seasonField = document.querySelector('input[name="season"]');
-      
-      if (subjectField) subjectField.value = result.subject;
-      if (bodyField) bodyField.value = result.body;
-      if (seasonField) seasonField.value = result.template_key || '';
-      
-      // Show SMS info
-      const smsInfo = result.sms_info;
-      if (smsInfo) {
-        const meter = document.getElementById('sms-meter');
-        if (meter) {
-          meter.hidden = false;
-          const hasUnicode = smsInfo.is_unicode;
-          const singleLimit = hasUnicode ? 70 : 160;
-          meter.textContent = `SMS preview: ${smsInfo.length}/${singleLimit} chars (${smsInfo.parts} SMS ${smsInfo.parts === 1 ? "part" : "parts"})${smsInfo.warnings.length > 0 ? ' — ' + smsInfo.warnings.join('; ') : ''}`;
-        }
-      }
-      
-      // Show success feedback
-      alert('AI greeting generated successfully! The subject and body have been filled in.');
-    } else {
-      alert('Error: ' + (result.error || 'Unknown error'));
-    }
-  } catch (err) {
-    console.error('AI draft error:', err);
-    alert('Failed to generate AI greeting. Please try again.');
-  } finally {
-    submitBtn.textContent = originalText;
-    submitBtn.disabled = false;
-  }
-});
-</script>
 {% endblock %}

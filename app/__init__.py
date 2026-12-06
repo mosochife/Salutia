@@ -28,7 +28,7 @@ def create_app(config_class=Config):
     from app.contacts import bp as contacts_bp
     from app.messaging import ConsoleProvider, LiveProvider
 
-    if app.config.get("TESTING"):
+    if app.config.get("TESTING") or not app.config.get("is_live_provider_configured"):
         app.extensions["message_provider"] = ConsoleProvider()
     else:
         app.extensions["message_provider"] = LiveProvider(app.config)
