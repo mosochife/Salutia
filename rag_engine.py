@@ -351,6 +351,14 @@ class IdomaRAGEngine:
         self.use_st = use_sentence_transformers and SENTENCE_TRANSFORMERS_AVAILABLE
         self.dimension = EMBEDDING_DIM
 
+        # Always build the TF-IDF fallback index first (zero-dependency,
+        # always available). The ST pipeline may augment this later.
+        self._documents: List[str] = []
+        self._metadata: List[Dict[str, Any]] = []
+        self._tfidf_matrix: Any = None
+        self._tfidf_vectorizer = None
+        self._rebuild_tfidf_index()
+
         # Initialize the best available pipeline
         if self.use_st:
             try:
@@ -361,18 +369,11 @@ class IdomaRAGEngine:
                 return
             except Exception:
                 self.use_st = False
-                # Fall through to TF-IDF fallback
+                # Fall through to TF-IDF fallback (already built)
 
         # TF-IDF + n-gram fallback pipeline (zero-dependency)
         self._use_st_pipeline = False
         self._fallback_method = "tfidf"
-        self._documents: List[str] = []
-        self._metadata: List[Dict[str, Any]] = []
-        self._tfidf_matrix: Any = None
-        self._tfidf_vectorizer = None
-
-        # Build the initial TF-IDF index from the dataset
-        self._rebuild_tfidf_index()
 
     def _rebuild_tfidf_index(self):
         """Rebuild the TF-IDF index from the Idoma dataset."""
