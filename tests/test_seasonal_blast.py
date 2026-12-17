@@ -165,6 +165,7 @@ def test_seasonal_blast_no_opted_out(client, org_and_user, contact_with_consent)
     resp = client.post("/messages/seasonal-blast", data={
         "channel": "sms",
         "tone": "warm",
+        "confirm": "yes",
     })
     assert resp.status_code == 302  # redirect after blast
 
@@ -175,6 +176,7 @@ def test_seasonal_blast_gsm7_sms_safe(client, org_and_user, contact_with_consent
     resp = client.post("/messages/seasonal-blast", data={
         "channel": "sms",
         "tone": "sms_safe",
+        "confirm": "yes",
     })
     assert resp.status_code == 302
 
@@ -185,5 +187,42 @@ def test_seasonal_blast_dual_channel(client, org_and_user, contact_with_consent)
     resp = client.post("/messages/seasonal-blast", data={
         "channel": "both",
         "tone": "warm",
+        "confirm": "yes",
     })
     assert resp.status_code == 302
+
+
+def test_preview_sends_and_saves_nothing(client, org_and_user, contact_with_consent, monkeypatch):
+    from app.models import Message
+    calls = []
+    monkeypatch.setattr("app.compose.send_message", lambda *args: calls.append(args))
+    resp = client.post("/messages/seasonal-blast", data={"channel": "both", "tone": "warm"})
+    assert resp.status_code == 200
+    assert "Confirm and send" in resp.get_data(as_text=True)
+    assert calls == []
+    assert Message.query.count() == 0
+
+
+def test_confirm_sends_original_text(client, org_and_user, contact_with_consent, monkeypatch):
+    from types import SimpleNamespace
+    from app.compose import SEASONAL_CHRISTMAS_NEW_YEAR
+    monkeypatch.setitem(SEASONAL_CHRISTMAS_NEW_YEAR["school_christmas_warm"],
+                        "body", "\u1ecd {org} \u1ecb")
+    bodies = []
+
+    def fake_send(self, channel, address, subject, body):
+        bodies.append(body)
+        return SimpleNamespace(status="sent")
+
+    monkeypatch.setattr("app.messaging.ConsoleProvider.send", fake_send)
+    client.post("/messages/seasonal-blast",
+                data={"channel": "both", "tone": "warm", "confirm": "yes"})
+    assert bodies == ["\u1ecd Test School \u1ecb"] * 2
+
+
+def test_confirm_really_sends(client, org_and_user, contact_with_consent):
+    client.post("/messages/seasonal-blast",
+                data={"channel": "both", "tone": "warm", "confirm": "yes"})
+    with client.session_transaction() as session:
+        flashes = [text for _, text in session["_flashes"]]
+    assert any("sent 2, skipped 0, failed 0" in text for text in flashes)

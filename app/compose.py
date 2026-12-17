@@ -168,7 +168,7 @@ def _sms_safe(text: str) -> str:
     return cleaned
 
 
-from app.messaging import GSM7_CHARS
+from app.messaging import GSM7_CHARS, render_for_contact, send_message
 
 
 def _gsm7_preview(text):
@@ -373,7 +373,8 @@ def seasonal_blast():
       - channel: "email" or "sms" or "both"
       - tone: "formal" | "warm" | "sms_safe"
     """
-    from flask import current_app
+    from flask import abort, current_app
+    from flask_wtf import FlaskForm
 
     # Initialize provider
     if current_app.config.get("TESTING") or not current_app.config.get("is_live_provider_configured"):
@@ -390,6 +391,7 @@ def seasonal_blast():
         # Show the quick-launch form
         return render_template(
             "seasonal_blast.html",
+            csrf_form=FlaskForm(),
             templates=SEASONAL_CHRISTMAS_NEW_YEAR,
             channel_choices=[("email", "Email"), ("sms", "SMS"), ("both", "Email + SMS")],
         )
@@ -410,6 +412,30 @@ def seasonal_blast():
         template_key = "hotel_christmas_warm" if org.sender_type == "hotel" else "school_christmas_warm"
 
     tpl = SEASONAL_CHRISTMAS_NEW_YEAR[template_key]
+
+    # First click only previews: nothing is saved or sent
+    if request.form.get("confirm") != "yes":
+        body = _render_placeholders(tpl["body"], org_name)
+        emails = list(_filter_eligible_contacts(contacts, "email")) if channel in ("email", "both") else []
+        phones = list(_filter_eligible_contacts(contacts, "sms")) if channel in ("sms", "both") else []
+        checks = [analyze_sms(render_for_contact(tpl["body"], c, org_name)) for c in phones]
+        return render_template(
+            "seasonal_blast.html",
+            templates=SEASONAL_CHRISTMAS_NEW_YEAR,
+            csrf_form=FlaskForm(),
+            selected_channel=channel,
+            selected_tone=tone,
+            preview={
+                "subject": _render_placeholders(tpl["subject"], org_name),
+                "body": body,
+                "emails": len(emails),
+                "texts": len(phones),
+                "parts": sum(c["parts"] for c in checks),
+                "unicode": any(c["is_unicode"] for c in checks),
+            },
+        )
+    if not FlaskForm().validate_on_submit():
+        abort(400)
 
     # Create a Message object
     message = Message(
@@ -432,7 +458,7 @@ def seasonal_blast():
             subject = _render_placeholders(message.subject, org_name)
             body = _render_placeholders(message.body, org_name)
             try:
-                result = send_message("email", contact, message, provider, subject, body)
+                result = send_message("email", contact, message, provider, org_name)
                 counts[result.status] += 1
             except Exception:
                 counts["failed"] += 1
@@ -450,28 +476,14 @@ def seasonal_blast():
         for contact in eligible:
             subject = _render_placeholders(message.subject, org_name)
             body = _render_placeholders(message.body, org_name)
-            # SMS guardrail: show analysis on original text; send original (no silent stripping)
-            sms_analysis = analyze_sms(body)
-            subject_analysis = analyze_sms(subject)
             try:
-                result = send_message("sms", contact, message, provider, subject, body)
+                result = send_message("sms", contact, message, provider, org_name)
                 counts[result.status] += 1
             except Exception:
                 counts["failed"] += 1
         sent_sms = counts["sent"]
         skipped_sms = counts["skipped"]
         failed_sms = counts["failed"]
-        # Store analysis summary in the message object's extra data for display
-        # (flash will show it on the next page load)
-        if sms_analysis["is_unicode"] or subject_analysis["is_unicode"]:
-            _seasonal_sms_warning = (
-                f"SMS contains non-GSM characters. "
-                f"Message: {sms_analysis['parts']} part(s) at {sms_analysis['limit']} chars/part; "
-                f"Subject: {subject_analysis['parts']} part(s) at {subject_analysis['limit']} chars/part. "
-                f"Some characters may be lost on delivery."
-            )
-        else:
-            _seasonal_sms_warning = None
     else:
         sent_sms = 0
         skipped_sms = 0
