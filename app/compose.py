@@ -458,7 +458,9 @@ def seasonal_blast():
             subject = _render_placeholders(message.subject, org_name)
             body = _render_placeholders(message.body, org_name)
             try:
-                result = send_message("email", contact, message, provider, org_name)
+                result = send_message("email", contact, message, provider, org_name,
+                    url_for("contacts.unsubscribe",
+                            token=make_unsubscribe_token(contact.id), _external=True))
                 counts[result.status] += 1
             except Exception:
                 counts["failed"] += 1

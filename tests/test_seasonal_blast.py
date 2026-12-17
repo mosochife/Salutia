@@ -217,7 +217,10 @@ def test_confirm_sends_original_text(client, org_and_user, contact_with_consent,
     monkeypatch.setattr("app.messaging.ConsoleProvider.send", fake_send)
     client.post("/messages/seasonal-blast",
                 data={"channel": "both", "tone": "warm", "confirm": "yes"})
-    assert bodies == ["\u1ecd Test School \u1ecb"] * 2
+    email, sms = bodies
+    assert email.startswith("\u1ecd Test School \u1ecb")
+    assert "/unsubscribe/" in email
+    assert sms == "\u1ecd Test School \u1ecb"
 
 
 def test_confirm_really_sends(client, org_and_user, contact_with_consent):
