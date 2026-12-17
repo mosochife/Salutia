@@ -117,10 +117,18 @@ def send_batch(message, contacts, channel, provider, org_name: str = "", unsubsc
     return counts
 
 
+GSM7_EXTENDED = set("^{}\\[~]|€\f")
+GSM7_CHARS = set(
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+    "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+    "^{}\\[~]|€\f"
+)
+
+
 def analyze_sms(body: str) -> dict:
     """Estimate Nigerian SMS encoding, part count, and billing warnings."""
     text = body or ""
-    non_ascii = sorted({ch for ch in text if ord(ch) > 127})
+    non_ascii = sorted(set(text) - GSM7_CHARS)
     is_unicode = bool(non_ascii)
 
     if is_unicode:
@@ -128,7 +136,10 @@ def analyze_sms(body: str) -> dict:
     else:
         single_limit, multi_limit = 160, 153
 
-    length = len(text)
+    if is_unicode:
+        length = len(text.encode('utf-16-le')) // 2
+    else:
+        length = len(text) + sum(ch in GSM7_EXTENDED for ch in text)
     if length == 0:
         parts = 0
     elif length <= single_limit:

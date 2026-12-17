@@ -150,7 +150,12 @@ SEASONAL_CHRISTMAS_NEW_YEAR = {
 
 
 def _sms_safe(text: str) -> str:
-    """Ensure text is GSM-7 ASCII safe: strip non-GSM control chars, enforce 160-char limit."""
+    """Ensure text is GSM-7 ASCII safe: strip non-GSM control chars, enforce 160-char limit.
+
+    Kept for backward compatibility; external callers who need a GSM-7 preview
+    should use _gsm7_preview() instead, which does not modify the original text
+    returned to the user.
+    """
     import re
     cleaned = ""
     for ch in text:
@@ -161,6 +166,14 @@ def _sms_safe(text: str) -> str:
     if len(cleaned) > 160:
         cleaned = cleaned[:160]
     return cleaned
+
+
+from app.messaging import GSM7_CHARS
+
+
+def _gsm7_preview(text):
+    """Return a preview with non-GSM-7 characters removed. Never used for sending."""
+    return "".join(ch for ch in text if ch in GSM7_CHARS)
 
 
 def _render_placeholders(text: str, org_name: str) -> str:
@@ -181,6 +194,7 @@ def _filter_eligible_contacts(contacts, channel: str):
 
 def _generate_ai_draft(org_name: str, sender_type: str, occasion_key: str, tone: str, channel: str, sms_safe: bool) -> dict:
     """Generate a personalized greeting using built-in templates. Preserve {name} and {org}."""
+
     if occasion_key not in AI_TEMPLATES:
         return {"error": f"Unknown occasion key: {occasion_key}"}
 
@@ -188,14 +202,21 @@ def _generate_ai_draft(org_name: str, sender_type: str, occasion_key: str, tone:
     subject = tpl["subject"].replace("{org}", org_name or "Valued Organization")
     body = tpl["body"].replace("{org}", org_name or "Valued Organization")
 
+    # Always analyze the ORIGINAL text — never silently strip or truncate.
+    sms_info = analyze_sms(body)
+
+    # Build a GSM-7 preview for the UI (opt‑in only). The preview is informational;
+    # the actual message sent uses the original text.
+    sms_info_preview = None
     if sms_safe:
-        body = _sms_safe(body)
-        subject = _sms_safe(subject)
+        preview_body = _gsm7_preview(body)
+        sms_info_preview = analyze_sms(preview_body) if preview_body != body else None
 
     return {
         "subject": subject,
         "body": body,
-        "sms_info": analyze_sms(body),
+        "sms_info": sms_info,          # analysis of original text
+        "sms_info_preview": sms_info_preview,  # may be None if sms_safe=False
         "template_key": occasion_key,
         "template_label": AI_TEMPLATES[occasion_key]["label"],
     }
@@ -429,17 +450,28 @@ def seasonal_blast():
         for contact in eligible:
             subject = _render_placeholders(message.subject, org_name)
             body = _render_placeholders(message.body, org_name)
-            # SMS guardrail: enforce GSM-7 <= 160 chars
-            body_safe = _sms_safe(body)
-            subject_safe = _sms_safe(subject)
+            # SMS guardrail: show analysis on original text; send original (no silent stripping)
+            sms_analysis = analyze_sms(body)
+            subject_analysis = analyze_sms(subject)
             try:
-                result = send_message("sms", contact, message, provider, subject_safe, body_safe)
+                result = send_message("sms", contact, message, provider, subject, body)
                 counts[result.status] += 1
             except Exception:
                 counts["failed"] += 1
         sent_sms = counts["sent"]
         skipped_sms = counts["skipped"]
         failed_sms = counts["failed"]
+        # Store analysis summary in the message object's extra data for display
+        # (flash will show it on the next page load)
+        if sms_analysis["is_unicode"] or subject_analysis["is_unicode"]:
+            _seasonal_sms_warning = (
+                f"SMS contains non-GSM characters. "
+                f"Message: {sms_analysis['parts']} part(s) at {sms_analysis['limit']} chars/part; "
+                f"Subject: {subject_analysis['parts']} part(s) at {subject_analysis['limit']} chars/part. "
+                f"Some characters may be lost on delivery."
+            )
+        else:
+            _seasonal_sms_warning = None
     else:
         sent_sms = 0
         skipped_sms = 0
