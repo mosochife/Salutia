@@ -229,3 +229,15 @@ def test_confirm_really_sends(client, org_and_user, contact_with_consent):
     with client.session_transaction() as session:
         flashes = [text for _, text in session["_flashes"]]
     assert any("sent 2, skipped 0, failed 0" in text for text in flashes)
+
+
+def test_unsubscribe_stops_email_and_sms(app, client, contact_with_consent):
+    from flask import url_for
+    from app.contacts import make_unsubscribe_token
+    with app.test_request_context():
+        link = url_for("contacts.unsubscribe",
+                       token=make_unsubscribe_token(contact_with_consent.id))
+    assert client.get(link).status_code == 200
+    db.session.refresh(contact_with_consent)
+    assert contact_with_consent.email_opted_out_at
+    assert contact_with_consent.sms_opted_out_at

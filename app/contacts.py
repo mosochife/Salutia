@@ -223,9 +223,9 @@ def unsubscribe(token):
     contact = db.session.get(Contact, contact_id)
     if not contact:
         return "Contact not found.", 404
-    if not contact.email_opted_out_at:
-        contact.email_opted_out_at = utcnow()
-        db.session.commit()
+    contact.email_opted_out_at = contact.email_opted_out_at or utcnow()
+    contact.sms_opted_out_at = contact.sms_opted_out_at or utcnow()
+    db.session.commit()
     org = db.session.get(Organisation, contact.org_id)
     org_name = org.name if org else "Salutia"
     return render_template("unsubscribed.html", contact=contact, org_name=org_name)
