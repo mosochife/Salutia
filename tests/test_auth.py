@@ -93,3 +93,8 @@ def test_logout_ends_the_session(app, client):
     assert client.get("/dashboard").status_code == 200
     client.post("/logout")
     assert client.get("/dashboard").status_code == 302
+
+
+def test_logged_out_pages_render(client):
+    for path in ["/", "/login", "/signup"]:
+        assert client.get(path).status_code == 200

@@ -28,13 +28,6 @@
         {% for e in form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ e }}</p>{% endfor %}
       </div>
       
-      <div class="flex items-center justify-between mb-5">
-        <div class="form-checkbox">
-          {{ form.remember(class="form-input") }}
-          <span class="ml-2 text-sm text-gray-600">Remember me</span>
-        </div>
-        <a href="{{ url_for('auth.password_reset') }}" class="text-sm text-indigo-600 hover:text-indigo-800">Forgot password?</a>
-      </div>
       
       <button type="submit" class="btn-primary w-full">
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
