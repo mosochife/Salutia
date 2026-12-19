@@ -44,6 +44,19 @@ python run.py
 
 Open `http://127.0.0.1:5000` in your browser to create your school or hotel account.
 
+## Rebuilding the CSS
+
+Templates use Tailwind utility classes, compiled locally (no CDN).
+
+```bash
+mkdir -p bin
+curl -sLo bin/tailwindcss https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.17/tailwindcss-linux-x64
+chmod +x bin/tailwindcss
+./bin/tailwindcss -i app/static/css/tailwind.src.css -o app/static/css/tailwind.css --minify
+```
+
+Rerun the last command after adding or changing Tailwind classes in a template.
+
 ## Going Live with Brevo & Termii (Optional)
 
 Create a `.env` file in the project root (never commit `.env` to Git):

@@ -442,3 +442,5 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: 1fr !important; }
 }
+/* Buttons rendered as links should not be underlined */
+a.btn-primary, a.btn-secondary, a.btn-link { text-decoration: none; }
